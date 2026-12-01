@@ -169,9 +169,21 @@ if (is_dir($sceneSrc)) {
             fwrite(STDERR, "ERROR: cannot read scene art $rel\n");
             exit(1);
         }
+        // the published copy is never wider than the stage it is shown on
+        $w = imagesx($im);
+        $h = imagesy($im);
+        if ($w > 1280) {
+            $nh = (int) round($h * 1280 / $w);
+            $small = imagecreatetruecolor(1280, $nh);
+            imagealphablending($small, false);
+            imagesavealpha($small, true);
+            imagecopyresampled($small, $im, 0, 0, 0, 0, 1280, $nh, $w, $h);
+            imagedestroy($im);
+            $im = $small;
+        }
         imagealphablending($im, false);
         imagesavealpha($im, true);
-        $ok = imagewebp($im, $dest, 82);
+        $ok = imagewebp($im, $dest, 78);
         imagedestroy($im);
         if (!$ok || !is_file($dest)) {
             fwrite(STDERR, "ERROR: cannot write $dest\n");

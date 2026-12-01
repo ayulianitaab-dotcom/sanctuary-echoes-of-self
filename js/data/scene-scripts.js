@@ -202,4 +202,205 @@ window.SAN_SCENE_SCRIPTS = {
       },
     ],
   },
+
+  /* ------------- first meetings with the other villagers ------------- */
+  'nyssa-chat-first': {
+    cat: 'conversations',
+    title: 'The Light by the Well',
+    location: 'Sanctuary Village',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'The square is empty, the way it is only before the baker wakes. Then the light by the well gathers itself into a shape.' },
+        ],
+      },
+      {
+        art: 'main_story/nyssa_meeting/scene_01', shot: 'medium', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'She is made of the kind of light that falls through church windows.' },
+          { who: 'nyssa', text: 'You came back. I hoped you would.' },
+        ],
+      },
+      {
+        art: 'main_story/nyssa_meeting/scene_01', shot: 'close', light: 'dusk',
+        lines: [
+          { who: 'player', text: 'I do not remember leaving.' },
+          { who: 'nyssa', text: 'That is how it feels when a place keeps a seat for you.' },
+        ],
+      },
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'The well water is warm. Somewhere behind you, a shutter opens.' },
+        ],
+      },
+    ],
+  },
+
+  'rowan-chat-first': {
+    cat: 'conversations',
+    title: 'The Mill Turns Anyway',
+    location: 'The Windmill Yard',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The mill is already turning when you reach the gate, though there is no wind to speak of.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'Rowan is hauling a sack twice his width, and losing the argument.' },
+          { who: 'rowan', text: 'Do not help. I have nearly got it. I have nearly got it in the way that means I have not.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'close', light: 'day',
+        lines: [
+          { who: 'player', text: 'You could put it down.' },
+          { who: 'rowan', text: 'If I put it down I have to think about why I am carrying it. That is the real weight.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'side', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'He laughs at his own sentence, and the sack finally gives up.' },
+        ],
+      },
+    ],
+  },
+
+  'celeste-chat-first': {
+    cat: 'conversations',
+    title: 'What the Bouquet Meant',
+    location: 'The Flower Shop',
+    frames: [
+      {
+        art: 'backdrops/garden', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The flower shop smells like rain before rain does.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'celeste', text: 'Careful — that one closes if you look at it too directly.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'close', light: 'warm',
+        lines: [
+          { who: 'player', text: 'Then I will look at the floor.' },
+          { who: 'celeste', text: 'Better. Now she will open.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'side', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She tucks a sprig into your basket without asking, the way a grandmother signs a letter.' },
+        ],
+      },
+    ],
+  },
+
+  'theo-chat-first': {
+    cat: 'conversations',
+    title: 'Nothing You Needed',
+    location: 'Sanctuary Village',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'The cart arrives before the square is awake, which is the closest Theo comes to admitting he sleeps somewhere.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'medium', light: 'day',
+        lines: [
+          { who: 'theo', text: 'Ah! A customer. Or a curious person. Curious is better — customers haggle.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'close', light: 'day',
+        lines: [
+          { who: 'player', text: 'Do you always talk like this?' },
+          { who: 'theo', text: 'Only when I like someone. It is a terrible business habit.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'side', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'He sells you nothing, and somehow you leave with something.' },
+        ],
+      },
+    ],
+  },
+
+  'aria-chat-first': {
+    cat: 'conversations',
+    title: 'The Shelves Remember',
+    location: 'The Library',
+    frames: [
+      {
+        art: 'backdrops/library', shot: 'wide', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The library keeps its own weather: warm, dusty, and slightly disapproving of sunlight.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'aria', text: 'You may lend yourself a book. I will write it down, so the shelves remember.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'close', light: 'warm',
+        lines: [
+          { who: 'player', text: 'You name the shelves?' },
+          { who: 'aria', text: 'Only the important ones. And the ones that bite.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'side', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She hands you a small, battered volume with the air of someone passing a secret badly.' },
+        ],
+      },
+    ],
+  },
+
+  'finn-chat-first': {
+    cat: 'conversations',
+    title: 'Good Morning, Water',
+    location: 'The Shore',
+    frames: [
+      {
+        art: 'backdrops/beach-sunset', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'The harbour is silver this early. A gull is arguing with someone who is not there.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'medium', light: 'dawn',
+        lines: [
+          { who: 'finn', text: 'Morning! Mind the wet plank. Or do not — it is how I met my best customer.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'close', light: 'dawn',
+        lines: [
+          { who: 'player', text: 'Did he fall in?' },
+          { who: 'finn', text: 'Headfirst. Bought a whole basket of fish to apologise to me.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'side', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'He cuts the line and hands it over without asking what you mean to do with it.' },
+        ],
+      },
+    ],
+  },
 };

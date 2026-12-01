@@ -2540,18 +2540,12 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .cine-curtain { position: absolute; inset: 0; background: #0d0911; opacity: 0; pointer-events: none; transition: opacity .22s ease; z-index: 6; }
 .cine-curtain.on { opacity: 1; }
 .cine-cast { position: absolute; inset: 0; pointer-events: none; }
-.cine-actor { position: absolute; bottom: clamp(190px, 27vh, 250px); height: calc(100% - clamp(215px, 29vh, 275px)); width: auto; filter: drop-shadow(0 14px 22px rgba(30, 18, 40, .45)); animation: sceneFloatIn .5s ease both; }
-.cine-actor.left { left: 7%; }
-.cine-actor.right { right: 7%; }
-.cine-actor.small { height: 26%; right: 24%; bottom: clamp(190px, 27vh, 250px); }
-.cine-actor.bust {
-  height: 54%; width: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center top;
-  border: 2px solid rgba(246, 236, 216, .95); border-radius: 10px;
-  background: linear-gradient(180deg, #f0eefc, #e3def4);
-  box-shadow: 0 0 0 3px rgba(122, 90, 48, .45), 0 0 0 4px rgba(24, 15, 30, .22), 0 18px 40px rgba(24, 14, 32, .5);
-  filter: none;
-}
-@keyframes sceneFloatIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* no illustration yet: the location plate plus one framed expression portrait,
+   composed like a story page instead of two full-body sprites side by side */
+.cine-portrait { position: absolute; right: clamp(20px, 6vw, 92px); bottom: clamp(205px, 30vh, 300px); margin: 0; width: clamp(140px, 16vw, 210px); transform: rotate(-1.4deg); animation: portraitIn .55s ease both; }
+.cine-portrait img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center top; border-radius: 12px; border: 2px solid rgba(246, 236, 216, .95); background: linear-gradient(180deg, #f0eefc, #e3def4); box-shadow: 0 0 0 3px rgba(122, 90, 48, .5), 0 0 0 4px rgba(24, 15, 30, .25), 0 18px 40px rgba(20, 12, 26, .55); }
+.cine-portrait figcaption { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: rgba(34, 23, 42, .94); border: 1px solid rgba(217, 176, 106, .6); color: #f0dcb6; font-family: var(--serif); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; }
+@keyframes portraitIn { from { opacity: 0; transform: translateY(16px) rotate(-3deg); } to { opacity: 1; transform: translateY(0) rotate(-1.4deg); } }
 
 .cine-top { position: absolute; top: clamp(14px, 3vh, 30px); left: clamp(16px, 3vw, 42px); right: clamp(16px, 3vw, 36px); display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; pointer-events: none; z-index: 7; }
 .cine-heading { max-width: 60%; }
@@ -2603,9 +2597,7 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
   .cine-btn { padding: 6px 10px; font-size: 10.5px; }
   .cine-dialogue { padding: 14px 16px 18px; max-height: 42vh; overflow: auto; }
   .cine-text { min-height: 2.4em; }
-  .cine-actor { bottom: 150px; height: calc(100% - 175px); }
-  .cine-actor.bust { height: 42%; }
-  .cine-actor.small { height: 18%; }
+  .cine-portrait { width: 112px; right: 14px; bottom: 168px; }
 }
 .rel-art-note { display: block; margin-top: 6px; font-size: 10.5px; letter-spacing: .04em; color: #a08a6a; text-align: center; }
 /* character psychology, city life and the memory journal */
@@ -7290,6 +7282,207 @@ window.SAN_SCENE_SCRIPTS = {
         art: 'intimate/cottage_dawn/scene_01', shot: 'close', light: 'dawn',
         lines: [
           { who: 'narrator', text: 'You leave the quilt where it fell, and let the morning be ordinary.' },
+        ],
+      },
+    ],
+  },
+
+  /* ------------- first meetings with the other villagers ------------- */
+  'nyssa-chat-first': {
+    cat: 'conversations',
+    title: 'The Light by the Well',
+    location: 'Sanctuary Village',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'The square is empty, the way it is only before the baker wakes. Then the light by the well gathers itself into a shape.' },
+        ],
+      },
+      {
+        art: 'main_story/nyssa_meeting/scene_01', shot: 'medium', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'She is made of the kind of light that falls through church windows.' },
+          { who: 'nyssa', text: 'You came back. I hoped you would.' },
+        ],
+      },
+      {
+        art: 'main_story/nyssa_meeting/scene_01', shot: 'close', light: 'dusk',
+        lines: [
+          { who: 'player', text: 'I do not remember leaving.' },
+          { who: 'nyssa', text: 'That is how it feels when a place keeps a seat for you.' },
+        ],
+      },
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'The well water is warm. Somewhere behind you, a shutter opens.' },
+        ],
+      },
+    ],
+  },
+
+  'rowan-chat-first': {
+    cat: 'conversations',
+    title: 'The Mill Turns Anyway',
+    location: 'The Windmill Yard',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The mill is already turning when you reach the gate, though there is no wind to speak of.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'Rowan is hauling a sack twice his width, and losing the argument.' },
+          { who: 'rowan', text: 'Do not help. I have nearly got it. I have nearly got it in the way that means I have not.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'close', light: 'day',
+        lines: [
+          { who: 'player', text: 'You could put it down.' },
+          { who: 'rowan', text: 'If I put it down I have to think about why I am carrying it. That is the real weight.' },
+        ],
+      },
+      {
+        art: 'main_story/rowan_meeting/scene_01', shot: 'side', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'He laughs at his own sentence, and the sack finally gives up.' },
+        ],
+      },
+    ],
+  },
+
+  'celeste-chat-first': {
+    cat: 'conversations',
+    title: 'What the Bouquet Meant',
+    location: 'The Flower Shop',
+    frames: [
+      {
+        art: 'backdrops/garden', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The flower shop smells like rain before rain does.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'celeste', text: 'Careful — that one closes if you look at it too directly.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'close', light: 'warm',
+        lines: [
+          { who: 'player', text: 'Then I will look at the floor.' },
+          { who: 'celeste', text: 'Better. Now she will open.' },
+        ],
+      },
+      {
+        art: 'main_story/celeste_meeting/scene_01', shot: 'side', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She tucks a sprig into your basket without asking, the way a grandmother signs a letter.' },
+        ],
+      },
+    ],
+  },
+
+  'theo-chat-first': {
+    cat: 'conversations',
+    title: 'Nothing You Needed',
+    location: 'Sanctuary Village',
+    frames: [
+      {
+        art: 'backdrops/village-square', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'The cart arrives before the square is awake, which is the closest Theo comes to admitting he sleeps somewhere.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'medium', light: 'day',
+        lines: [
+          { who: 'theo', text: 'Ah! A customer. Or a curious person. Curious is better — customers haggle.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'close', light: 'day',
+        lines: [
+          { who: 'player', text: 'Do you always talk like this?' },
+          { who: 'theo', text: 'Only when I like someone. It is a terrible business habit.' },
+        ],
+      },
+      {
+        art: 'main_story/theo_meeting/scene_01', shot: 'side', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'He sells you nothing, and somehow you leave with something.' },
+        ],
+      },
+    ],
+  },
+
+  'aria-chat-first': {
+    cat: 'conversations',
+    title: 'The Shelves Remember',
+    location: 'The Library',
+    frames: [
+      {
+        art: 'backdrops/library', shot: 'wide', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The library keeps its own weather: warm, dusty, and slightly disapproving of sunlight.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'aria', text: 'You may lend yourself a book. I will write it down, so the shelves remember.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'close', light: 'warm',
+        lines: [
+          { who: 'player', text: 'You name the shelves?' },
+          { who: 'aria', text: 'Only the important ones. And the ones that bite.' },
+        ],
+      },
+      {
+        art: 'main_story/aria_meeting/scene_01', shot: 'side', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She hands you a small, battered volume with the air of someone passing a secret badly.' },
+        ],
+      },
+    ],
+  },
+
+  'finn-chat-first': {
+    cat: 'conversations',
+    title: 'Good Morning, Water',
+    location: 'The Shore',
+    frames: [
+      {
+        art: 'backdrops/beach-sunset', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'The harbour is silver this early. A gull is arguing with someone who is not there.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'medium', light: 'dawn',
+        lines: [
+          { who: 'finn', text: 'Morning! Mind the wet plank. Or do not — it is how I met my best customer.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'close', light: 'dawn',
+        lines: [
+          { who: 'player', text: 'Did he fall in?' },
+          { who: 'finn', text: 'Headfirst. Bought a whole basket of fish to apologise to me.' },
+        ],
+      },
+      {
+        art: 'main_story/finn_meeting/scene_01', shot: 'side', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'He cuts the line and hands it over without asking what you mean to do with it.' },
         ],
       },
     ],
@@ -15185,17 +15378,33 @@ window.SAN_SCENE_SCRIPTS = {
     if (back.complete && back.naturalWidth) swap();
   }
 
-  function compositeCast(host) {
-    (pb.spec.actors || []).forEach((a) => {
-      if (!a.src) return;
-      const img = document.createElement('img');
-      img.className = 'cine-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
-      img.src = a.src;
-      img.alt = a.label || '';
-      img.draggable = false;
-      img.onerror = function () { img.remove(); };
-      host.appendChild(img);
-    });
+  function npcMood(id) {
+    const a = (pb.spec.actors || []).filter((x) => x.who === id)[0];
+    return a && a.mood ? a.mood : 'neutral';
+  }
+
+  /* A scene with no illustration still has to look composed: the location plate
+     with one framed expression portrait. Two full-body sprites standing apart
+     are never used as the fallback. With no NPC involved, the plate alone
+     carries the caption (environment-only). */
+  function renderPortrait(host) {
+    const id = pb.spec.npc;
+    if (!id || !SAN.data.npcs[id]) return;
+    const npc = SAN.data.npcs[id];
+    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', npcMood(id)) : '';
+    if (!src) return;
+    const fig = document.createElement('figure');
+    fig.className = 'cine-portrait';
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = npc.name;
+    img.draggable = false;
+    img.onerror = function () { fig.remove(); };
+    const cap = document.createElement('figcaption');
+    cap.textContent = npc.name;
+    fig.appendChild(img);
+    fig.appendChild(cap);
+    host.appendChild(fig);
   }
 
   function renderDots() {
@@ -15217,7 +15426,7 @@ window.SAN_SCENE_SCRIPTS = {
     if (f.art) setArt(SM.artSrc(f.art));
     else {
       setArt(SM.backdropSrc(pb.spec.backdrop));
-      compositeCast(cast);
+      renderPortrait(cast);
     }
 
     layer.querySelector('#cine-kicker').textContent =
@@ -15248,9 +15457,10 @@ window.SAN_SCENE_SCRIPTS = {
     t.textContent = '';
     pb.typing = true;
     if (!text) { pb.typing = false; afterLine(); return; }
+    const session = pb;
     let i = 0;
     const step = function () {
-      if (!pb || !pb.typing) return;
+      if (pb !== session || !pb.typing) return;
       i++;
       t.textContent = text.slice(0, i);
       if (i >= text.length) { pb.typing = false; afterLine(); return; }
@@ -15259,23 +15469,43 @@ window.SAN_SCENE_SCRIPTS = {
     pb.timer = setTimeout(step, 90);
   }
 
+  /* typing and auto each own a timer: clearing one never cancels the other */
+  function clearTyping() {
+    if (!pb) return;
+    clearTimeout(pb.timer);
+    pb.timer = null;
+  }
+  function clearAuto() {
+    if (!pb) return;
+    clearTimeout(pb.autoTimer);
+    pb.autoTimer = null;
+  }
+  function scheduleAuto() {
+    if (!pb) return;
+    clearAuto();
+    if (!pb.auto || pb.typing) return;
+    const session = pb;
+    const seq = pb.lineSeq;
+    pb.autoTimer = setTimeout(function () {
+      // a manual click, a new line, or a new scene makes this step stale
+      if (pb !== session || !pb.auto || pb.typing || pb.lineSeq !== seq) return;
+      advance();
+    }, 2400);
+  }
+
   function afterLine() {
     const lines = currentLines();
     const ln = lines[pb.li];
     layer.querySelector('#cine-advance').classList.toggle('on', !(ln && ln.choices));
     if (ln && ln.choices) renderChoices(ln.choices);
-    if (pb.auto) {
-      clearTimeout(pb.timer);
-      pb.timer = setTimeout(function () {
-        if (pb && pb.auto && !pb.typing) advance();
-      }, 2400);
-    }
+    if (pb.auto) scheduleAuto();
   }
 
   function showLine() {
     const lines = currentLines();
     const ln = lines[pb.li];
     if (!ln) { nextFrame(); return; }
+    pb.lineSeq++;
     layer.querySelector('#cine-choices').innerHTML = '';
     layer.querySelector('#cine-advance').classList.remove('on');
     paintLine(ln);
@@ -15310,6 +15540,9 @@ window.SAN_SCENE_SCRIPTS = {
 
   function advance() {
     if (!pb || !SM.active) return;
+    // a manual click always cancels the pending Auto step, so the two can never
+    // both advance and skip a line
+    clearAuto();
     if (pb.typing) {
       pb.typing = false;
       clearTimeout(pb.timer);
@@ -15325,16 +15558,19 @@ window.SAN_SCENE_SCRIPTS = {
   }
 
   function nextFrame() {
-    clearTimeout(pb.timer);
+    clearTyping();
+    clearAuto();
+    const session = pb;
     if (pb.fi + 1 < pb.frames.length) {
       const curtain = layer.querySelector('#cine-curtain');
       curtain.classList.add('on');
       setTimeout(function () {
-        if (!pb) return;
+        // another scene may have opened during the fade; this one is over
+        if (pb !== session) return;
         pb.fi++;
         applyFrame();
         setTimeout(function () {
-          if (!pb) return;
+          if (pb !== session) return;
           curtain.classList.remove('on');
           advance();
         }, 120);
@@ -15346,7 +15582,8 @@ window.SAN_SCENE_SCRIPTS = {
 
   function skipToEnd() {
     if (!pb) return;
-    clearTimeout(pb.timer);
+    clearTyping();
+    clearAuto();
     pb.auto = false;
     syncAuto();
     pb.fi = pb.frames.length - 1;
@@ -15369,6 +15606,7 @@ window.SAN_SCENE_SCRIPTS = {
     pb.auto = !pb.auto;
     syncAuto();
     if (pb.auto && !pb.typing) afterLine();
+    else if (!pb.auto) clearAuto();
   }
   function syncAuto() {
     const b = layer.querySelector('#cine-auto');
@@ -15395,12 +15633,16 @@ window.SAN_SCENE_SCRIPTS = {
     }
     h.classList.toggle('open', open);
     pb.auto = false;
+    clearAuto();
     syncAuto();
   }
 
   /* ---------------- session lifecycle ---------------- */
   function start(spec, replay) {
     const el = ensureLayer();
+    // timers from the previous session must not keep writing into this one
+    clearTyping();
+    clearAuto();
     const script = spec.script || scriptFor(spec);
     const frames = script && script.frames && script.frames.length
       ? script.frames
@@ -15413,6 +15655,8 @@ window.SAN_SCENE_SCRIPTS = {
       li: -1,
       typing: false,
       timer: null,
+      autoTimer: null,
+      lineSeq: 0,
       auto: false,
       shown: [],
       choiceMade: false,
@@ -15430,7 +15674,8 @@ window.SAN_SCENE_SCRIPTS = {
     SM.active = true;
     if (!replay) logScene(spec, script);
     advance();
-    setTimeout(function () { if (pb) SM.preload(spec); }, 600);
+    const session = pb;
+    setTimeout(function () { if (pb === session) SM.preload(spec); }, 600);
     SAN.audio && SAN.audio.sfx('open');
   }
 
@@ -15470,14 +15715,18 @@ window.SAN_SCENE_SCRIPTS = {
 
   SM.close = function () {
     if (!layer || !SM.active) return;
-    if (pb) clearTimeout(pb.timer);
+    const closing = pb;
+    clearTyping();
+    clearAuto();
     SM.active = false;
     layer.classList.remove('open');
     const cb = closeCb;
     closeCb = null;
     setTimeout(function () {
       if (!SM.active && layer) layer.classList.add('hidden');
-      pb = null;
+      // only end the session that was closing: a scene opened during the fade
+      // now owns the stage and must keep its playback state
+      if (pb === closing) pb = null;
       if (cb) {
         try { cb(); } catch (e) { console.error(e); }
       }

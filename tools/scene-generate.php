@@ -110,6 +110,30 @@ $scenes = [
         'Side-view medium shot inside a Victorian glass greenhouse: Elowen crouches repotting a seedling at a wooden bench while the Main Character kneels beside him holding a terracotta pot, both looking at the plant, soft green-gold light through misted panes, ferns and seedlings all around.',
         'elowen', 'gentle', 'greenhouse',
     ],
+    'main_story/nyssa_meeting/scene_01' => [
+        'Cinematic medium shot in the village square at dusk: Nyssa, a luminous guardian spirit with long wavy silver-lavender hair, violet eyes and a dusty blue gown, stands by the stone well with light pooling at her feet while the Main Character stops a few steps away, looking up in wonder.',
+        'nyssa', 'gentle', 'village-square',
+    ],
+    'main_story/rowan_meeting/scene_01' => [
+        'Cinematic medium shot in a windmill yard on a bright morning: Rowan, a windmill keeper with short sandy-brown hair, amber eyes and a tan work jacket over a cream shirt dusted with flour, hefts a sack of grain beside the mill mechanism while the Main Character approaches with a basket.',
+        'rowan', 'happy', 'village-square',
+    ],
+    'main_story/celeste_meeting/scene_01' => [
+        'Cinematic medium shot inside a flower shop: Celeste, a graceful woman with soft wavy blonde hair, green eyes and a cream and sage floral dress, arranges lavender and wild roses at a wooden counter while the Main Character holds a single stem across from her.',
+        'celeste', 'gentle', 'garden',
+    ],
+    'main_story/theo_meeting/scene_01' => [
+        'Cinematic medium-wide shot at a village gate in the morning: Theo, a traveling merchant with dark plum-grey hair in a low ponytail, olive-hazel eyes, a deep violet coat and cream scarf, gestures over an open cart of curios while the Main Character inspects a small brass object.',
+        'theo', 'smile', 'village-square',
+    ],
+    'main_story/aria_meeting/scene_01' => [
+        'Cinematic medium shot inside a Victorian library: Aria, a librarian with a dark bob, round glasses and a soft lavender-blue dress, hugs a stack of books on a rolling ladder and looks down at the Main Character, who holds an open book below.',
+        'aria', 'thinking', 'library',
+    ],
+    'main_story/finn_meeting/scene_01' => [
+        'Cinematic medium-wide shot on a wooden pier at sunrise: Finn, a weathered friendly fisherman with short grey-brown hair under a worn cap, teal eyes, a sea-green knit sweater and cream apron, looks up from mending a net while the Main Character stands at the end of the pier with the wind in her skirt.',
+        'finn', 'happy', 'beach-sunset',
+    ],
 ];
 
 /* ---------------- prompts ---------------- */

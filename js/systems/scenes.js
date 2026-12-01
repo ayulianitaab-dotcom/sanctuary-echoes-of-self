@@ -322,17 +322,33 @@
     if (back.complete && back.naturalWidth) swap();
   }
 
-  function compositeCast(host) {
-    (pb.spec.actors || []).forEach((a) => {
-      if (!a.src) return;
-      const img = document.createElement('img');
-      img.className = 'cine-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
-      img.src = a.src;
-      img.alt = a.label || '';
-      img.draggable = false;
-      img.onerror = function () { img.remove(); };
-      host.appendChild(img);
-    });
+  function npcMood(id) {
+    const a = (pb.spec.actors || []).filter((x) => x.who === id)[0];
+    return a && a.mood ? a.mood : 'neutral';
+  }
+
+  /* A scene with no illustration still has to look composed: the location plate
+     with one framed expression portrait. Two full-body sprites standing apart
+     are never used as the fallback. With no NPC involved, the plate alone
+     carries the caption (environment-only). */
+  function renderPortrait(host) {
+    const id = pb.spec.npc;
+    if (!id || !SAN.data.npcs[id]) return;
+    const npc = SAN.data.npcs[id];
+    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', npcMood(id)) : '';
+    if (!src) return;
+    const fig = document.createElement('figure');
+    fig.className = 'cine-portrait';
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = npc.name;
+    img.draggable = false;
+    img.onerror = function () { fig.remove(); };
+    const cap = document.createElement('figcaption');
+    cap.textContent = npc.name;
+    fig.appendChild(img);
+    fig.appendChild(cap);
+    host.appendChild(fig);
   }
 
   function renderDots() {
@@ -354,7 +370,7 @@
     if (f.art) setArt(SM.artSrc(f.art));
     else {
       setArt(SM.backdropSrc(pb.spec.backdrop));
-      compositeCast(cast);
+      renderPortrait(cast);
     }
 
     layer.querySelector('#cine-kicker').textContent =
@@ -385,9 +401,10 @@
     t.textContent = '';
     pb.typing = true;
     if (!text) { pb.typing = false; afterLine(); return; }
+    const session = pb;
     let i = 0;
     const step = function () {
-      if (!pb || !pb.typing) return;
+      if (pb !== session || !pb.typing) return;
       i++;
       t.textContent = text.slice(0, i);
       if (i >= text.length) { pb.typing = false; afterLine(); return; }
@@ -396,23 +413,43 @@
     pb.timer = setTimeout(step, 90);
   }
 
+  /* typing and auto each own a timer: clearing one never cancels the other */
+  function clearTyping() {
+    if (!pb) return;
+    clearTimeout(pb.timer);
+    pb.timer = null;
+  }
+  function clearAuto() {
+    if (!pb) return;
+    clearTimeout(pb.autoTimer);
+    pb.autoTimer = null;
+  }
+  function scheduleAuto() {
+    if (!pb) return;
+    clearAuto();
+    if (!pb.auto || pb.typing) return;
+    const session = pb;
+    const seq = pb.lineSeq;
+    pb.autoTimer = setTimeout(function () {
+      // a manual click, a new line, or a new scene makes this step stale
+      if (pb !== session || !pb.auto || pb.typing || pb.lineSeq !== seq) return;
+      advance();
+    }, 2400);
+  }
+
   function afterLine() {
     const lines = currentLines();
     const ln = lines[pb.li];
     layer.querySelector('#cine-advance').classList.toggle('on', !(ln && ln.choices));
     if (ln && ln.choices) renderChoices(ln.choices);
-    if (pb.auto) {
-      clearTimeout(pb.timer);
-      pb.timer = setTimeout(function () {
-        if (pb && pb.auto && !pb.typing) advance();
-      }, 2400);
-    }
+    if (pb.auto) scheduleAuto();
   }
 
   function showLine() {
     const lines = currentLines();
     const ln = lines[pb.li];
     if (!ln) { nextFrame(); return; }
+    pb.lineSeq++;
     layer.querySelector('#cine-choices').innerHTML = '';
     layer.querySelector('#cine-advance').classList.remove('on');
     paintLine(ln);
@@ -447,6 +484,9 @@
 
   function advance() {
     if (!pb || !SM.active) return;
+    // a manual click always cancels the pending Auto step, so the two can never
+    // both advance and skip a line
+    clearAuto();
     if (pb.typing) {
       pb.typing = false;
       clearTimeout(pb.timer);
@@ -462,16 +502,19 @@
   }
 
   function nextFrame() {
-    clearTimeout(pb.timer);
+    clearTyping();
+    clearAuto();
+    const session = pb;
     if (pb.fi + 1 < pb.frames.length) {
       const curtain = layer.querySelector('#cine-curtain');
       curtain.classList.add('on');
       setTimeout(function () {
-        if (!pb) return;
+        // another scene may have opened during the fade; this one is over
+        if (pb !== session) return;
         pb.fi++;
         applyFrame();
         setTimeout(function () {
-          if (!pb) return;
+          if (pb !== session) return;
           curtain.classList.remove('on');
           advance();
         }, 120);
@@ -483,7 +526,8 @@
 
   function skipToEnd() {
     if (!pb) return;
-    clearTimeout(pb.timer);
+    clearTyping();
+    clearAuto();
     pb.auto = false;
     syncAuto();
     pb.fi = pb.frames.length - 1;
@@ -506,6 +550,7 @@
     pb.auto = !pb.auto;
     syncAuto();
     if (pb.auto && !pb.typing) afterLine();
+    else if (!pb.auto) clearAuto();
   }
   function syncAuto() {
     const b = layer.querySelector('#cine-auto');
@@ -532,12 +577,16 @@
     }
     h.classList.toggle('open', open);
     pb.auto = false;
+    clearAuto();
     syncAuto();
   }
 
   /* ---------------- session lifecycle ---------------- */
   function start(spec, replay) {
     const el = ensureLayer();
+    // timers from the previous session must not keep writing into this one
+    clearTyping();
+    clearAuto();
     const script = spec.script || scriptFor(spec);
     const frames = script && script.frames && script.frames.length
       ? script.frames
@@ -550,6 +599,8 @@
       li: -1,
       typing: false,
       timer: null,
+      autoTimer: null,
+      lineSeq: 0,
       auto: false,
       shown: [],
       choiceMade: false,
@@ -567,7 +618,8 @@
     SM.active = true;
     if (!replay) logScene(spec, script);
     advance();
-    setTimeout(function () { if (pb) SM.preload(spec); }, 600);
+    const session = pb;
+    setTimeout(function () { if (pb === session) SM.preload(spec); }, 600);
     SAN.audio && SAN.audio.sfx('open');
   }
 
@@ -607,14 +659,18 @@
 
   SM.close = function () {
     if (!layer || !SM.active) return;
-    if (pb) clearTimeout(pb.timer);
+    const closing = pb;
+    clearTyping();
+    clearAuto();
     SM.active = false;
     layer.classList.remove('open');
     const cb = closeCb;
     closeCb = null;
     setTimeout(function () {
       if (!SM.active && layer) layer.classList.add('hidden');
-      pb = null;
+      // only end the session that was closing: a scene opened during the fade
+      // now owns the stage and must keep its playback state
+      if (pb === closing) pb = null;
       if (cb) {
         try { cb(); } catch (e) { console.error(e); }
       }
