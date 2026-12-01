@@ -278,6 +278,11 @@
   };
 
   N.aria = {
+    // the file in assets/portraits/aria/fullbody.png is not a usable cinematic
+    // full body (flat plate background), so Aria is declared bust-only until the
+    // official full-body artwork exists: every view shows her own portrait
+    // instead, and scenes draw it as a framed portrait card.
+    fullBodyMissing: true,
     id: 'aria', name: 'Aria', title: 'Village Librarian', age: 29, gender: 'feminine', pronoun: 'she',
     colors: { hair: '#5b4636', skin: '#e6c6a8', eye: '#6f8fa8', dress: '#6a7f96', accent: '#f2ead9', ribbon: '#c2a67c' },
     hair: 'bob', accessory: 'glasses',
@@ -403,8 +408,9 @@
 
   /* =========================================================
      OFFICIAL CHARACTER ARTWORK — one registry per character
-     Every character ships the same ten files in
-     assets/portraits/<id>/: a full body plus nine expressions.
+     Every character ships nine expressions in assets/portraits/<id>/;
+     the full body ships too, except where an NPC is marked fullBodyMissing
+     (Aria): there the character stays bust-only until real artwork exists.
      Paths are always built from that character's own id, so an NPC can
      never show another NPC's face. render.portraitArtFor() reads this
      registry, and any mood a character does not ship falls back to
@@ -432,7 +438,8 @@
       if ((NPC_ART_GAPS[id] || []).indexOf(mood) >= 0) return;
       expressions[mood] = 'assets/portraits/' + id + '/' + NPC_ART_FILES[mood];
     });
-    return { fullBody: 'assets/portraits/' + id + '/fullbody.png', expressions };
+    const fullBody = N[id] && N[id].fullBodyMissing ? null : 'assets/portraits/' + id + '/fullbody.png';
+    return { fullBody, expressions };
   };
 
   D.npcOrder.forEach((id) => {

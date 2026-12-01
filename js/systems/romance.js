@@ -61,13 +61,19 @@
   RM.stage = (id) => D().STAGES[RM.stageIndex(id)] || D().STAGES[0];
   RM.statusName = (id) => RM.stage(id).name;
 
-  RM.partnerId = function () {
+  // commitment is a promise to one person; the game refuses a second one instead of
+  // quietly picking a favourite. Data order only matters for old saves that already
+  // hold two commitments from before this rule existed.
+  RM.committedTo = function (exceptId) {
     const s = S();
     if (!s || !s.romance) return null;
-    const ids = Object.keys(s.romance).filter((id) => s.romance[id].partner || s.romance[id].committed);
-    // the deepest bond is the one who comes home
-    ids.sort((a, b) => RM.stageIndex(b) - RM.stageIndex(a));
-    return ids[0] || null;
+    const ids = Object.keys(s.romance);
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const st = s.romance[id];
+      if (id !== exceptId && st && (st.committed || st.partner)) return id;
+    }
+    return null;
   };
   RM.datingIds = function () {
     const s = S();
@@ -302,6 +308,7 @@
   RM.canCommit = function (id) {
     const st = RM.state(id);
     if (!st.accepted || st.committed) return false;
+    if (RM.committedTo(id)) return false;
     const days = RM.daysSince(st.datingDay, st.datingSeason);
     return days >= 3 && st.affection >= 78;
   };
@@ -344,6 +351,7 @@
           st.notYet = false;
           st.datingDay = S().time.day;
           st.datingSeason = S().time.season;
+          st.datingYear = S().time.year;
           st.events.date = st.events.date || false;
           RM.addAffection(id, 6, true);
           RM.remember(id, 'You told ' + npc.name + ' the truth, and they said yes.', 'confession');
@@ -369,12 +377,29 @@
     const npc = SAN.data.npcs[id];
     const def = RM.def(id);
     const st = RM.state(id);
+    const other = RM.committedTo(id);
+    if (other) {
+      const otherName = (SAN.data.npcs[other] || {}).name || other;
+      SAN.ui.dialogue({
+        pages: [
+          { speaker: 'narrator', text: 'You are already building a life with ' + otherName + '. That is not a promise you can make twice, and not one you should make quietly.' },
+          { speaker: 'narrator', text: 'You do not say it. ' + npc.name + ' does not ask you to.' },
+        ],
+      });
+      return;
+    }
     if (!RM.canCommit(id)) {
       SAN.ui.dialogue({ pages: [{ speaker: 'narrator', text: 'Not yet. A commitment should not be a shortcut past the ordinary days.' }] });
       return;
     }
+    const others = RM.datingIds().filter(function (otherId) { return otherId !== id; });
+    const pages = [{ speaker: 'narrator', text: 'You ask ' + npc.name + ' to stop being a maybe.' }];
+    if (others.length) {
+      const names = others.map(function (otherId) { return (SAN.data.npcs[otherId] || {}).name || otherId; });
+      pages.push({ speaker: 'narrator', text: 'This is a promise to one person. You are still seeing ' + names.join(' and ') + ', and this is where that has to be said out loud.' });
+    }
     SAN.ui.dialogue({
-      pages: [{ speaker: 'narrator', text: 'You ask ' + npc.name + ' to stop being a maybe.' }],
+      pages: pages,
       choices: [
         { label: 'Ask them to be yours, and you theirs', icon: '💞', cb: function () {
           st.committed = true;
@@ -450,6 +475,11 @@
     const s = S();
     if (s.time.day !== st.datingDay) return false;
     if (s.time.season !== st.datingSeason) return false;
+    // the day you began is not its own anniversary: it comes back a year later.
+    // saves made before datingYear existed are treated as having started last year,
+    // so they keep the anniversary they used to get instead of never having one.
+    const startedYear = st.datingYear == null ? s.time.year - 1 : st.datingYear;
+    if (s.time.year <= startedYear) return false;
     const yearKey = 'anniversary_' + s.time.year;
     if (st.events[yearKey]) return false;
     st.events[yearKey] = true;
@@ -548,16 +578,89 @@
   };
 
   /* ---------------- cottage guest ---------------- */
-  RM.guestExpected = function () {
+  /* More than one person may want to spend the evening with you. The game never picks
+     for you: it lists who is free tonight, in a fixed character order, and you choose
+     one (or none). Nobody is told, nobody loses affection, and the choice lasts only
+     for that evening. */
+  function dayKey() {
     const s = S();
-    const dated = RM.datingIds().sort((a, b) => RM.stageIndex(b) - RM.stageIndex(a));
-    const pid = RM.partnerId() || dated[0];
-    if (!pid) return null;
-    const st = RM.state(pid);
-    if (!st.accepted) return null;
+    return s.time.year * 10000 + s.time.season * 100 + s.time.day;
+  }
+  function visitState() {
+    const s = S();
+    if (!s.romanceVisit) s.romanceVisit = { key: null, id: null };
+    return s.romanceVisit;
+  }
+  RM.nightWith = function () {
+    const v = visitState();
+    return v.key === dayKey() && v.id ? v.id : null;
+  };
+  RM.eveningGuestIds = function () {
+    const s = S();
+    if (!s || !s.time) return [];
     const hour = Math.floor(s.time.minutes / 60);
-    if (st.committed || st.partner) return hour >= 16 || hour < 7 ? pid : null;
-    return hour >= 18 && hour < 22 ? pid : null;
+    const out = [];
+    (D().romanceable || []).forEach(function (id) {
+      const st = s.romance && s.romance[id];
+      if (!st || !st.accepted) return;
+      const late = st.committed || st.partner;
+      const from = late ? 16 : 18;
+      const until = late ? 7 : 22;
+      const fits = until < from ? (hour >= from || hour < until) : (hour >= from && hour < until);
+      if (fits) out.push(id);
+    });
+    return out;
+  };
+  RM.guestExpected = function () {
+    const ids = RM.eveningGuestIds();
+    if (!ids.length) return null;
+    if (ids.length === 1) return ids[0];
+    const chosen = RM.nightWith();
+    return chosen && ids.indexOf(chosen) >= 0 ? chosen : null;
+  };
+  RM.guestPending = function () {
+    if (RM.eveningGuestIds().length < 2) return false;
+    // "no one tonight" is a decision too: the question is asked once per evening
+    return visitState().key !== dayKey();
+  };
+  RM.chooseGuest = function (id) {
+    const v = visitState();
+    v.key = dayKey();
+    v.id = id || null;
+    const W = SAN.world;
+    if (W && W.cur === 'home') {
+      W.npcs = W.npcs.filter(function (n) { return !n.guest; });
+      RM.addCottageGuest(W);
+    }
+    return v.id;
+  };
+  RM.askGuest = function () {
+    if (!RM.guestPending()) return false;
+    // never stack the question on top of another dialogue, panel or scene
+    if (SAN.ui.dialogueState || SAN.ui.isPaused()) return false;
+    const ids = RM.eveningGuestIds();
+    const choices = ids.map(function (id) {
+      const npc = SAN.data.npcs[id] || { name: id };
+      return {
+        label: 'Spend the evening with ' + npc.name,
+        icon: '🌙',
+        cb: function () { RM.chooseGuest(id); },
+      };
+    });
+    choices.push({ label: 'No one tonight', icon: '✕', cb: function () { RM.chooseGuest(null); } });
+    SAN.ui.dialogue({
+      pages: [{ speaker: 'narrator', text: 'More than one person would come tonight. One evening is one evening: you can only be in one room at a time, and no one is owed an explanation. Who do you want to see?' }],
+      choices: choices,
+    });
+    return true;
+  };
+  RM.maybeAskGuest = function () {
+    if (!RM.guestPending()) return;
+    setTimeout(function () {
+      if (!SAN.world || SAN.world.cur !== 'home') return;
+      if (SAN.ui.isPaused() || SAN.scenes.active) return;
+      RM.askGuest();
+    }, 700);
   };
 
   RM.addCottageGuest = function (W) {
@@ -579,6 +682,7 @@
 
   RM.onEnter = function (areaId) {
     if (areaId !== 'home') return;
+    if (RM.guestPending()) { RM.maybeAskGuest(); return; }
     const pid = RM.guestExpected();
     if (!pid) return;
     const st = RM.state(pid);

@@ -71,8 +71,12 @@
     W.cur = id;
     W.area = a;
     W.npcs = [];
-    let px = tx != null ? tx : a.spawn.x;
-    let py = ty != null ? ty : a.spawn.y;
+    // enter centred on the tile: a doorway trigger sits at the tile centre, so a
+    // corner spawn would re-arm the auto door the moment the cooldown expired.
+    // positions that are already fractional (reloading the current area) are kept.
+    const centre = (v) => (v % 1 === 0 ? v + 0.5 : v);
+    let px = centre(tx != null ? tx : a.spawn.x);
+    let py = centre(ty != null ? ty : a.spawn.y);
     // nudge off solid tiles
     if (W.isSolid(Math.floor(px), Math.floor(py))) {
       const spot = W.findWalkable(Math.floor(px), Math.floor(py));

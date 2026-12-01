@@ -254,17 +254,23 @@ img { -webkit-user-drag: none; }
 /* ---------------- panels ---------------- */
 #panel-layer {
   position: absolute; inset: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: center;
-  padding: 3vh 2vw;
   background: radial-gradient(circle at 50% 40%, rgba(30,22,18,.5), rgba(18,14,12,.72));
   backdrop-filter: blur(3px);
   pointer-events: auto;
 }
 #panel-layer.above-title { z-index: 90; }
-.panel-wrap { display: flex; align-items: center; justify-content: center; max-height: 94vh; animation: panelIn .28s cubic-bezier(.2,.9,.3,1); }
+/* panels stack on top of each other, never side by side: each layer fills the
+   panel area and centres its own card, so a nested panel cannot push the stack
+   past the right edge of the viewport */
+.panel-wrap {
+  position: absolute; inset: 0;
+  display: flex; padding: 3vh 2vw; overflow: auto;
+  animation: panelIn .28s cubic-bezier(.2,.9,.3,1);
+}
 @keyframes panelIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
 .panel-card {
-  width: min(720px, 94vw);
+  width: min(720px, 100%);
+  margin: auto;
   max-height: 88vh; display: flex; flex-direction: column;
   background:
     linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 12%),
@@ -282,11 +288,11 @@ img { -webkit-user-drag: none; }
 }
 .panel-card::before { left: 12px; top: 9px; }
 .panel-card::after { right: 44px; top: 9px; }
-.panel-card.wide { width: min(980px, 96vw); }
-.panel-card.small-panel { width: min(460px, 94vw); }
-.panel-card.medium-panel { width: min(620px, 94vw); }
-.panel-card.pause-panel { width: min(560px, 94vw); }
-.panel-card.map-panel { width: min(860px, 96vw); }
+.panel-card.wide { width: min(980px, 100%); }
+.panel-card.small-panel { width: min(460px, 100%); }
+.panel-card.medium-panel { width: min(620px, 100%); }
+.panel-card.pause-panel { width: min(560px, 100%); }
+.panel-card.map-panel { width: min(860px, 100%); }
 
 .panel-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -1962,7 +1968,6 @@ body.hide-hints .hud-quest { opacity: .75; }
   .hq-title { font-size: 11.5px; }
   .hud-top-right { gap: 4px; }
   .hud-pill { font-size: 11.5px; padding: 4px 9px; }
-  .panel-card { width: 96vw; }
   .pause-grid { grid-template-columns: 1fr; }
   .pause-grid .btn-ghost { grid-column: span 1; }
   .decor-side { flex-basis: 100%; }
@@ -2536,8 +2541,21 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .scene-card-cat { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a08a6a; }
 .scene-card-title { font-size: 13px; color: #4a3a2a; font-weight: 600; margin-top: 2px; }
 .scene-card-meta { font-size: 11px; color: #8a7a6a; margin-top: 3px; }
-/* a character whose official full body is missing shows a portrait card, never another body */
-.scene-actor.bust { height: 68%; bottom: 96px; border-radius: 16px; object-fit: cover; box-shadow: 0 18px 40px rgba(24, 14, 32, .5), 0 0 0 1px rgba(201, 173, 117, .55); }
+/* a character whose official full body is missing shows a portrait card, never another body:
+   a matted, gold-edged frame so the bust reads as a deliberate portrait, not a broken sprite */
+.scene-actor.bust {
+  height: 62%; bottom: 96px; width: auto; aspect-ratio: 4 / 5;
+  object-fit: cover; object-position: center top;
+  border: 2px solid rgba(246, 236, 216, .95); border-radius: 10px;
+  background: linear-gradient(180deg, #f0eefc, #e3def4);
+  box-shadow: 0 0 0 3px rgba(122, 90, 48, .45), 0 0 0 4px rgba(24, 15, 30, .22), 0 18px 40px rgba(24, 14, 32, .5);
+  filter: none;
+}
+.scene-actor.bust.left { left: 5%; }
+.scene-actor.bust.right { right: 5%; }
+@media (max-width: 700px) {
+  .scene-actor.bust { height: 52%; bottom: 88px; border-width: 4px; }
+}
 .rel-art-note { display: block; margin-top: 6px; font-size: 10.5px; letter-spacing: .04em; color: #a08a6a; text-align: center; }
 /* character psychology, city life and the memory journal */
 .psy-box { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: rgba(189, 168, 220, 0.1); border: 1px solid rgba(189, 168, 220, 0.35); }

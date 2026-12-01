@@ -39,6 +39,11 @@
     if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
     return '';
   }
+  function npcIsBust(id, npc) {
+    if (npc && npc.fullBodyMissing) return true;
+    const visual = SAN.visual && SAN.visual.get ? SAN.visual.get(id) : null;
+    return !!(visual && visual.bustOnly);
+  }
   function npcArt(id) {
     if (SAN.render && SAN.render.npcFullBodySrc) return SAN.render.npcFullBodySrc(id);
     return '';
@@ -64,7 +69,7 @@
     const npc = npcId && SAN.data.npcs[npcId] ? SAN.data.npcs[npcId] : null;
     const cast = [];
     if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
-    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: !!npc.fullBodyMissing });
+    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
     if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
     return {
       id,

@@ -264,17 +264,23 @@ img { -webkit-user-drag: none; }
 /* ---------------- panels ---------------- */
 #panel-layer {
   position: absolute; inset: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: center;
-  padding: 3vh 2vw;
   background: radial-gradient(circle at 50% 40%, rgba(30,22,18,.5), rgba(18,14,12,.72));
   backdrop-filter: blur(3px);
   pointer-events: auto;
 }
 #panel-layer.above-title { z-index: 90; }
-.panel-wrap { display: flex; align-items: center; justify-content: center; max-height: 94vh; animation: panelIn .28s cubic-bezier(.2,.9,.3,1); }
+/* panels stack on top of each other, never side by side: each layer fills the
+   panel area and centres its own card, so a nested panel cannot push the stack
+   past the right edge of the viewport */
+.panel-wrap {
+  position: absolute; inset: 0;
+  display: flex; padding: 3vh 2vw; overflow: auto;
+  animation: panelIn .28s cubic-bezier(.2,.9,.3,1);
+}
 @keyframes panelIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
 .panel-card {
-  width: min(720px, 94vw);
+  width: min(720px, 100%);
+  margin: auto;
   max-height: 88vh; display: flex; flex-direction: column;
   background:
     linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 12%),
@@ -292,11 +298,11 @@ img { -webkit-user-drag: none; }
 }
 .panel-card::before { left: 12px; top: 9px; }
 .panel-card::after { right: 44px; top: 9px; }
-.panel-card.wide { width: min(980px, 96vw); }
-.panel-card.small-panel { width: min(460px, 94vw); }
-.panel-card.medium-panel { width: min(620px, 94vw); }
-.panel-card.pause-panel { width: min(560px, 94vw); }
-.panel-card.map-panel { width: min(860px, 96vw); }
+.panel-card.wide { width: min(980px, 100%); }
+.panel-card.small-panel { width: min(460px, 100%); }
+.panel-card.medium-panel { width: min(620px, 100%); }
+.panel-card.pause-panel { width: min(560px, 100%); }
+.panel-card.map-panel { width: min(860px, 100%); }
 
 .panel-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -1972,7 +1978,6 @@ body.hide-hints .hud-quest { opacity: .75; }
   .hq-title { font-size: 11.5px; }
   .hud-top-right { gap: 4px; }
   .hud-pill { font-size: 11.5px; padding: 4px 9px; }
-  .panel-card { width: 96vw; }
   .pause-grid { grid-template-columns: 1fr; }
   .pause-grid .btn-ghost { grid-column: span 1; }
   .decor-side { flex-basis: 100%; }
@@ -2546,8 +2551,21 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .scene-card-cat { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a08a6a; }
 .scene-card-title { font-size: 13px; color: #4a3a2a; font-weight: 600; margin-top: 2px; }
 .scene-card-meta { font-size: 11px; color: #8a7a6a; margin-top: 3px; }
-/* a character whose official full body is missing shows a portrait card, never another body */
-.scene-actor.bust { height: 68%; bottom: 96px; border-radius: 16px; object-fit: cover; box-shadow: 0 18px 40px rgba(24, 14, 32, .5), 0 0 0 1px rgba(201, 173, 117, .55); }
+/* a character whose official full body is missing shows a portrait card, never another body:
+   a matted, gold-edged frame so the bust reads as a deliberate portrait, not a broken sprite */
+.scene-actor.bust {
+  height: 62%; bottom: 96px; width: auto; aspect-ratio: 4 / 5;
+  object-fit: cover; object-position: center top;
+  border: 2px solid rgba(246, 236, 216, .95); border-radius: 10px;
+  background: linear-gradient(180deg, #f0eefc, #e3def4);
+  box-shadow: 0 0 0 3px rgba(122, 90, 48, .45), 0 0 0 4px rgba(24, 15, 30, .22), 0 18px 40px rgba(24, 14, 32, .5);
+  filter: none;
+}
+.scene-actor.bust.left { left: 5%; }
+.scene-actor.bust.right { right: 5%; }
+@media (max-width: 700px) {
+  .scene-actor.bust { height: 52%; bottom: 88px; border-width: 4px; }
+}
 .rel-art-note { display: block; margin-top: 6px; font-size: 10.5px; letter-spacing: .04em; color: #a08a6a; text-align: center; }
 /* character psychology, city life and the memory journal */
 .psy-box { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: rgba(189, 168, 220, 0.1); border: 1px solid rgba(189, 168, 220, 0.35); }
@@ -4146,6 +4164,11 @@ window.SAN = window.SAN || {};
   };
 
   N.aria = {
+    // the file in assets/portraits/aria/fullbody.png is not a usable cinematic
+    // full body (flat plate background), so Aria is declared bust-only until the
+    // official full-body artwork exists: every view shows her own portrait
+    // instead, and scenes draw it as a framed portrait card.
+    fullBodyMissing: true,
     id: 'aria', name: 'Aria', title: 'Village Librarian', age: 29, gender: 'feminine', pronoun: 'she',
     colors: { hair: '#5b4636', skin: '#e6c6a8', eye: '#6f8fa8', dress: '#6a7f96', accent: '#f2ead9', ribbon: '#c2a67c' },
     hair: 'bob', accessory: 'glasses',
@@ -4271,8 +4294,9 @@ window.SAN = window.SAN || {};
 
   /* =========================================================
      OFFICIAL CHARACTER ARTWORK — one registry per character
-     Every character ships the same ten files in
-     assets/portraits/<id>/: a full body plus nine expressions.
+     Every character ships nine expressions in assets/portraits/<id>/;
+     the full body ships too, except where an NPC is marked fullBodyMissing
+     (Aria): there the character stays bust-only until real artwork exists.
      Paths are always built from that character's own id, so an NPC can
      never show another NPC's face. render.portraitArtFor() reads this
      registry, and any mood a character does not ship falls back to
@@ -4300,7 +4324,8 @@ window.SAN = window.SAN || {};
       if ((NPC_ART_GAPS[id] || []).indexOf(mood) >= 0) return;
       expressions[mood] = 'assets/portraits/' + id + '/' + NPC_ART_FILES[mood];
     });
-    return { fullBody: 'assets/portraits/' + id + '/fullbody.png', expressions };
+    const fullBody = N[id] && N[id].fullBodyMissing ? null : 'assets/portraits/' + id + '/fullbody.png';
+    return { fullBody, expressions };
   };
 
   D.npcOrder.forEach((id) => {
@@ -11958,8 +11983,12 @@ window.SAN_SCENE_ILLUSTRATED = {};
     W.cur = id;
     W.area = a;
     W.npcs = [];
-    let px = tx != null ? tx : a.spawn.x;
-    let py = ty != null ? ty : a.spawn.y;
+    // enter centred on the tile: a doorway trigger sits at the tile centre, so a
+    // corner spawn would re-arm the auto door the moment the cooldown expired.
+    // positions that are already fractional (reloading the current area) are kept.
+    const centre = (v) => (v % 1 === 0 ? v + 0.5 : v);
+    let px = centre(tx != null ? tx : a.spawn.x);
+    let py = centre(ty != null ? ty : a.spawn.y);
     // nudge off solid tiles
     if (W.isSolid(Math.floor(px), Math.floor(py))) {
       const spot = W.findWalkable(Math.floor(px), Math.floor(py));
@@ -13810,13 +13839,19 @@ window.SAN_SCENE_ILLUSTRATED = {};
   RM.stage = (id) => D().STAGES[RM.stageIndex(id)] || D().STAGES[0];
   RM.statusName = (id) => RM.stage(id).name;
 
-  RM.partnerId = function () {
+  // commitment is a promise to one person; the game refuses a second one instead of
+  // quietly picking a favourite. Data order only matters for old saves that already
+  // hold two commitments from before this rule existed.
+  RM.committedTo = function (exceptId) {
     const s = S();
     if (!s || !s.romance) return null;
-    const ids = Object.keys(s.romance).filter((id) => s.romance[id].partner || s.romance[id].committed);
-    // the deepest bond is the one who comes home
-    ids.sort((a, b) => RM.stageIndex(b) - RM.stageIndex(a));
-    return ids[0] || null;
+    const ids = Object.keys(s.romance);
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const st = s.romance[id];
+      if (id !== exceptId && st && (st.committed || st.partner)) return id;
+    }
+    return null;
   };
   RM.datingIds = function () {
     const s = S();
@@ -14051,6 +14086,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
   RM.canCommit = function (id) {
     const st = RM.state(id);
     if (!st.accepted || st.committed) return false;
+    if (RM.committedTo(id)) return false;
     const days = RM.daysSince(st.datingDay, st.datingSeason);
     return days >= 3 && st.affection >= 78;
   };
@@ -14093,6 +14129,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
           st.notYet = false;
           st.datingDay = S().time.day;
           st.datingSeason = S().time.season;
+          st.datingYear = S().time.year;
           st.events.date = st.events.date || false;
           RM.addAffection(id, 6, true);
           RM.remember(id, 'You told ' + npc.name + ' the truth, and they said yes.', 'confession');
@@ -14118,12 +14155,29 @@ window.SAN_SCENE_ILLUSTRATED = {};
     const npc = SAN.data.npcs[id];
     const def = RM.def(id);
     const st = RM.state(id);
+    const other = RM.committedTo(id);
+    if (other) {
+      const otherName = (SAN.data.npcs[other] || {}).name || other;
+      SAN.ui.dialogue({
+        pages: [
+          { speaker: 'narrator', text: 'You are already building a life with ' + otherName + '. That is not a promise you can make twice, and not one you should make quietly.' },
+          { speaker: 'narrator', text: 'You do not say it. ' + npc.name + ' does not ask you to.' },
+        ],
+      });
+      return;
+    }
     if (!RM.canCommit(id)) {
       SAN.ui.dialogue({ pages: [{ speaker: 'narrator', text: 'Not yet. A commitment should not be a shortcut past the ordinary days.' }] });
       return;
     }
+    const others = RM.datingIds().filter(function (otherId) { return otherId !== id; });
+    const pages = [{ speaker: 'narrator', text: 'You ask ' + npc.name + ' to stop being a maybe.' }];
+    if (others.length) {
+      const names = others.map(function (otherId) { return (SAN.data.npcs[otherId] || {}).name || otherId; });
+      pages.push({ speaker: 'narrator', text: 'This is a promise to one person. You are still seeing ' + names.join(' and ') + ', and this is where that has to be said out loud.' });
+    }
     SAN.ui.dialogue({
-      pages: [{ speaker: 'narrator', text: 'You ask ' + npc.name + ' to stop being a maybe.' }],
+      pages: pages,
       choices: [
         { label: 'Ask them to be yours, and you theirs', icon: '💞', cb: function () {
           st.committed = true;
@@ -14199,6 +14253,11 @@ window.SAN_SCENE_ILLUSTRATED = {};
     const s = S();
     if (s.time.day !== st.datingDay) return false;
     if (s.time.season !== st.datingSeason) return false;
+    // the day you began is not its own anniversary: it comes back a year later.
+    // saves made before datingYear existed are treated as having started last year,
+    // so they keep the anniversary they used to get instead of never having one.
+    const startedYear = st.datingYear == null ? s.time.year - 1 : st.datingYear;
+    if (s.time.year <= startedYear) return false;
     const yearKey = 'anniversary_' + s.time.year;
     if (st.events[yearKey]) return false;
     st.events[yearKey] = true;
@@ -14297,16 +14356,89 @@ window.SAN_SCENE_ILLUSTRATED = {};
   };
 
   /* ---------------- cottage guest ---------------- */
-  RM.guestExpected = function () {
+  /* More than one person may want to spend the evening with you. The game never picks
+     for you: it lists who is free tonight, in a fixed character order, and you choose
+     one (or none). Nobody is told, nobody loses affection, and the choice lasts only
+     for that evening. */
+  function dayKey() {
     const s = S();
-    const dated = RM.datingIds().sort((a, b) => RM.stageIndex(b) - RM.stageIndex(a));
-    const pid = RM.partnerId() || dated[0];
-    if (!pid) return null;
-    const st = RM.state(pid);
-    if (!st.accepted) return null;
+    return s.time.year * 10000 + s.time.season * 100 + s.time.day;
+  }
+  function visitState() {
+    const s = S();
+    if (!s.romanceVisit) s.romanceVisit = { key: null, id: null };
+    return s.romanceVisit;
+  }
+  RM.nightWith = function () {
+    const v = visitState();
+    return v.key === dayKey() && v.id ? v.id : null;
+  };
+  RM.eveningGuestIds = function () {
+    const s = S();
+    if (!s || !s.time) return [];
     const hour = Math.floor(s.time.minutes / 60);
-    if (st.committed || st.partner) return hour >= 16 || hour < 7 ? pid : null;
-    return hour >= 18 && hour < 22 ? pid : null;
+    const out = [];
+    (D().romanceable || []).forEach(function (id) {
+      const st = s.romance && s.romance[id];
+      if (!st || !st.accepted) return;
+      const late = st.committed || st.partner;
+      const from = late ? 16 : 18;
+      const until = late ? 7 : 22;
+      const fits = until < from ? (hour >= from || hour < until) : (hour >= from && hour < until);
+      if (fits) out.push(id);
+    });
+    return out;
+  };
+  RM.guestExpected = function () {
+    const ids = RM.eveningGuestIds();
+    if (!ids.length) return null;
+    if (ids.length === 1) return ids[0];
+    const chosen = RM.nightWith();
+    return chosen && ids.indexOf(chosen) >= 0 ? chosen : null;
+  };
+  RM.guestPending = function () {
+    if (RM.eveningGuestIds().length < 2) return false;
+    // "no one tonight" is a decision too: the question is asked once per evening
+    return visitState().key !== dayKey();
+  };
+  RM.chooseGuest = function (id) {
+    const v = visitState();
+    v.key = dayKey();
+    v.id = id || null;
+    const W = SAN.world;
+    if (W && W.cur === 'home') {
+      W.npcs = W.npcs.filter(function (n) { return !n.guest; });
+      RM.addCottageGuest(W);
+    }
+    return v.id;
+  };
+  RM.askGuest = function () {
+    if (!RM.guestPending()) return false;
+    // never stack the question on top of another dialogue, panel or scene
+    if (SAN.ui.dialogueState || SAN.ui.isPaused()) return false;
+    const ids = RM.eveningGuestIds();
+    const choices = ids.map(function (id) {
+      const npc = SAN.data.npcs[id] || { name: id };
+      return {
+        label: 'Spend the evening with ' + npc.name,
+        icon: '🌙',
+        cb: function () { RM.chooseGuest(id); },
+      };
+    });
+    choices.push({ label: 'No one tonight', icon: '✕', cb: function () { RM.chooseGuest(null); } });
+    SAN.ui.dialogue({
+      pages: [{ speaker: 'narrator', text: 'More than one person would come tonight. One evening is one evening: you can only be in one room at a time, and no one is owed an explanation. Who do you want to see?' }],
+      choices: choices,
+    });
+    return true;
+  };
+  RM.maybeAskGuest = function () {
+    if (!RM.guestPending()) return;
+    setTimeout(function () {
+      if (!SAN.world || SAN.world.cur !== 'home') return;
+      if (SAN.ui.isPaused() || SAN.scenes.active) return;
+      RM.askGuest();
+    }, 700);
   };
 
   RM.addCottageGuest = function (W) {
@@ -14328,6 +14460,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
 
   RM.onEnter = function (areaId) {
     if (areaId !== 'home') return;
+    if (RM.guestPending()) { RM.maybeAskGuest(); return; }
     const pid = RM.guestExpected();
     if (!pid) return;
     const st = RM.state(pid);
@@ -14510,6 +14643,11 @@ window.SAN_SCENE_ILLUSTRATED = {};
     if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
     return '';
   }
+  function npcIsBust(id, npc) {
+    if (npc && npc.fullBodyMissing) return true;
+    const visual = SAN.visual && SAN.visual.get ? SAN.visual.get(id) : null;
+    return !!(visual && visual.bustOnly);
+  }
   function npcArt(id) {
     if (SAN.render && SAN.render.npcFullBodySrc) return SAN.render.npcFullBodySrc(id);
     return '';
@@ -14535,7 +14673,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
     const npc = npcId && SAN.data.npcs[npcId] ? SAN.data.npcs[npcId] : null;
     const cast = [];
     if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
-    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: !!npc.fullBodyMissing });
+    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
     if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
     return {
       id,
