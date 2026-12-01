@@ -8,14 +8,15 @@
  * Two things it can produce:
  *   1. location plates (default)  -> assets/scenes/backdrops/<key>.png
  *      environments only, no characters, safe for any scene.
- *   2. full scene illustrations   -> assets/scenes/<category>/<scene-id>.png
+ *   2. full scene illustrations   -> assets/scenes/<category>/<scene>/<shot>.png
  *      only with a provider that accepts reference images, because the
  *      characters must match the official artwork exactly.
  *
  * Usage:
  *   php tools/scene-generate.php --dry-run          # print every prompt, generate nothing
  *   php tools/scene-generate.php --plates           # generate missing location plates
- *   php tools/scene-generate.php --scene romance/liora-first-date
+ *   php tools/scene-generate.php --scenes           # generate every missing scene shot
+ *   php tools/scene-generate.php --scene romance/lighthouse_dusk
  *
  * Configuration (environment, never committed):
  *   SCENE_PROVIDER   openai | gemini    (default: unset -> dry run)
@@ -25,9 +26,10 @@
  *   GEMINI_IMAGE_MODEL  default gemini-2.5-flash-image
  *
  * Reference images passed to the provider, in this order:
- *   1. assets/portraits/<npc>/fullbody.png   (identity)
- *   2. assets/portraits/<npc>/<mood>.png     (expression)
- *   3. assets/scenes/backdrops/<plate>.png   (location + style)
+ *   1. assets/characters/main/fullbody.png   (the official Main Character)
+ *   2. assets/portraits/<npc>/fullbody.png   (NPC identity)
+ *   3. assets/portraits/<npc>/<mood>.png     (expression)
+ *   4. assets/scenes/backdrops/<plate>.jpg   (location + style)
  * Generated files are cached: an existing file is never regenerated unless
  * --force is passed. Nothing here runs during gameplay.
  */
@@ -57,17 +59,57 @@ $backdrops = [
     'bakery' => 'A warm village bakery interior at dawn: wooden counter, fresh bread loaves, flour dust in the light, copper pots, tiled wall.',
 ];
 
-$style = 'High-quality anime visual novel background illustration, romantic Victorian fantasy, '
-    . 'soft pastel lighting, detailed environment, cinematic wide composition, '
-    . 'lavender, cream, dusty pink, sage green and antique gold palette, painterly light, '
-    . 'gentle depth of field, no text, no watermark, no characters, no people.';
+$style = 'High-quality anime visual novel key illustration, painterly cel-shaded anime art, '
+    . 'romantic Victorian fantasy, cinematic composition, soft volumetric light, rich detail, '
+    . 'lavender, cream, dusty rose, sage green and antique gold palette with dark plum shadows, '
+    . 'shallow depth of field, no text, no watermark, no logo, 16:9 widescreen.';
 
-/* full illustrations: id => [category, prompt, npc, mood] */
+/* full illustrations: asset path => [prompt, npc id or null, mood, backdrop plate] */
 $scenes = [
-    'romance/lucien-first-date' => ['romance', 'Lucien and the player character on the lighthouse beach at sunset, standing a careful step apart, warm wind, hopeful smiles, anime visual novel key art.', 'lucien', 'gentle'],
-    'romance/lucien-confession' => ['romance', 'Lucien and the player character close together in the lamp room at night, brass light on their faces, one honest confession, tender and quiet.', 'lucien', 'surprised'],
-    'romance/elowen-first-date' => ['romance', 'Elowen and the player character in the greenhouse after closing, holding seedlings, shy eye contact, soft green light.', 'elowen', 'gentle'],
-    'romance/mira-cooking' => ['romance', 'Mira and the player character behind the bakery counter, flour on their sleeves, laughing over a shared loaf, warm dawn light.', 'mira', 'happy'],
+    'main_story/chance_meeting/scene_01' => [
+        'Wide establishing shot of a small Victorian fantasy village square at early morning, empty of people: timber-framed cottages with flower boxes and hanging bunting, wet cobblestones, a stone well, a covered bread cart, distant hills and a windmill, gold sunrise light and long shadows, thin lavender mist.',
+        null, null, 'village-square',
+    ],
+    'main_story/chance_meeting/scene_02' => [
+        'Medium-wide side shot: the Main Character walking along a cobblestone village lane at early morning with a small woven basket, one hand lifting her skirt hem, calm curious expression; timber cottages, a bread cart and flower boxes behind her, warm gold light through rooftops, floating dust motes.',
+        'mira', 'neutral', 'village-square',
+    ],
+    'main_story/chance_meeting/scene_03' => [
+        'Mira the baker standing in the open doorway of a bakery at dawn, lifting a wicker basket overflowing with golden bread loaves, slightly off balance, warm amber interior glow behind her, flour dust in a sunbeam, soft smile.',
+        'mira', 'happy', 'bakery',
+    ],
+    'main_story/chance_meeting/scene_04' => [
+        'Medium-wide two-character shot across a cobblestone village square at morning: the Main Character stops mid-step and turns her head with a surprised half-smile while Mira looks up from her bread basket; their eyes meet across the square, morning light streaming between them, cottages and a stone well behind.',
+        'mira', 'surprised', 'village-square',
+    ],
+    'main_story/chance_meeting/scene_05' => [
+        'Close-up emotional shot of Mira offering a warm golden bread roll toward the viewer with both hands, cheeks faintly flushed, soft bright smile, warm bakery interior blurred behind her, gold rim light on her hair.',
+        'mira', 'smile', 'bakery',
+    ],
+    'main_story/chance_meeting/scene_06' => [
+        'Over-the-shoulder cinematic shot from behind Mira toward the Main Character at a wooden bakery counter, mid-conversation, a basket of bread between them, copper pots, flour sacks and hanging herbs, gold window light.',
+        'mira', 'gentle', 'bakery',
+    ],
+    'main_story/chance_meeting/scene_07' => [
+        'Closing wide shot from behind: the Main Character and Mira walk side by side away down a cobblestone village lane, Mira carrying a wicker basket of bread, their shoulders close, warm late-morning light and long shadows, the bakery behind them.',
+        'mira', 'gentle', 'village-square',
+    ],
+    'romance/lighthouse_dusk/scene_01' => [
+        'Wide cinematic shot at sunset on a pebble shore beneath a tall lighthouse: the Main Character and Lucien stand a careful step apart on the west stone steps, both facing the sea, warm rose-gold sky, gentle surf, lighthouse silhouette above.',
+        'lucien', 'neutral', 'beach-sunset',
+    ],
+    'romance/lighthouse_dusk/scene_02' => [
+        'Medium close-up two-shot inside the lighthouse lamp room at night: Lucien turned toward the Main Character, his expression earnest and vulnerable, hers attentive and soft; the brass lens glows warm gold between them, indigo and plum shadows, dust motes in the light, sea and stars beyond the glass.',
+        'lucien', 'gentle', 'lighthouse-night',
+    ],
+    'intimate/cottage_dawn/scene_01' => [
+        'Quiet cottage interior at dawn after a night: an oak bed with a rumpled lavender quilt and cream linen, two porcelain teacups on a bedside table beside a vase of lavender, one golden sunbeam through lace curtains, dust motes, empty of people, tasteful and warm.',
+        null, null, 'cottage-day',
+    ],
+    'friendship/greenhouse_afternoon/scene_01' => [
+        'Side-view medium shot inside a Victorian glass greenhouse: Elowen crouches repotting a seedling at a wooden bench while the Main Character kneels beside him holding a terracotta pot, both looking at the plant, soft green-gold light through misted panes, ferns and seedlings all around.',
+        'elowen', 'gentle', 'greenhouse',
+    ],
 ];
 
 /* ---------------- prompts ---------------- */
@@ -78,9 +120,10 @@ function plate_prompt($subject, $style)
 
 function scene_prompt($line, $style, $npc)
 {
-    return $line . ' Keep the characters identical to the supplied official reference art: '
+    return $line . ' Keep every character identical to the supplied official reference art: '
         . 'same face shape, hair colour and style, eye colour, outfit, accessories and body proportions. '
-        . 'Do not redesign anything. ' . $style;
+        . 'Do not redesign, restyle or replace anyone. Compose them naturally into the environment, '
+        . 'not as a character sheet on a plain background. ' . $style;
 }
 
 /* ---------------- provider adapters ---------------- */
@@ -172,10 +215,11 @@ if ($dry || !$prov) {
 }
 
 foreach ($backdrops as $key => $subject) {
+    if ($sceneArg || in_array('--scenes', $args, true)) break;  // scenes only
     $dest = 'assets/scenes/backdrops/' . $key . '.png';
     $prompt = plate_prompt($subject, $style);
     if (is_file($dest) && !$force) { $skipped++; continue; }
-    if (is_file('assets/scenes/backdrops/' . $key . '.jpg') && !$force) { $skipped++; continue; }
+    if ((is_file('assets/scenes/backdrops/' . $key . '.jpg') || is_file('assets/scenes/backdrops/' . $key . '.webp')) && !$force) { $skipped++; continue; }
     echo "[plate] $key\n  $prompt\n\n";
     if ($dry || !$prov) continue;
     $bytes = $prov === 'openai'
@@ -186,15 +230,17 @@ foreach ($backdrops as $key => $subject) {
 
 if ($sceneArg || in_array('--scenes', $args, true)) {
     foreach ($scenes as $id => $spec) {
-        list($cat, $line, $npc, $mood) = $spec;
-        if ($sceneArg && $sceneArg !== $id) continue;
-        $dest = 'assets/scenes/' . $cat . '/' . str_replace('/', '-', $id) . '.png';
+        list($line, $npc, $mood, $plate) = $spec;
+        if ($sceneArg && strpos($id, $sceneArg) !== 0) continue;
+        $dest = 'assets/scenes/' . $id . '.png';
         if (is_file($dest) && !$force) { $skipped++; continue; }
-        $refs = [
-            'assets/portraits/' . $npc . '/fullbody.png',
-            'assets/portraits/' . $npc . '/' . $mood . '.png',
-            'assets/scenes/backdrops/cottage-day.jpg',
-        ];
+        if ((is_file('assets/scenes/' . $id . '.jpg') || is_file('assets/scenes/' . $id . '.webp')) && !$force) { $skipped++; continue; }
+        $refs = ['assets/characters/main/fullbody.png'];
+        if ($npc) {
+            $refs[] = 'assets/portraits/' . $npc . '/fullbody.png';
+            $refs[] = 'assets/portraits/' . $npc . '/' . $mood . '.png';
+        }
+        $refs[] = 'assets/scenes/backdrops/' . $plate . '.jpg';
         $prompt = scene_prompt($line, $style, $npc);
         echo "[scene] $id\n  refs: " . implode(', ', $refs) . "\n  $prompt\n\n";
         if ($dry || !$prov) continue;

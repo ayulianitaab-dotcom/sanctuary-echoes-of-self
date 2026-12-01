@@ -2513,35 +2513,79 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
   100% { opacity: 0; transform: translateY(-130px) scale(1.15); }
 }
 /* ---------------- cinematic scenes ---------------- */
-.scene-layer { position: fixed; inset: 0; z-index: 72; display: flex; align-items: center; justify-content: center; background: #17111d; opacity: 0; transition: opacity .28s ease; padding: 18px; }
-.scene-layer.open { opacity: 1; }
-.scene-layer.hidden { display: none; }
-.scene-frame { position: relative; width: min(1120px, 96vw); aspect-ratio: 16 / 9; max-height: 92vh; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(201, 173, 117, .5); background: #241c2e; }
-.scene-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.scene-bg-missing { opacity: 0; }
-.scene-grade { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5; }
-.scene-grade-soft { opacity: .25; }
+.cine-layer { position: fixed; inset: 0; z-index: 72; background: #120d18; opacity: 0; transition: opacity .34s ease; }
+.cine-layer.open { opacity: 1; }
+.cine-layer.hidden { display: none; }
+.cine-stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1b1423; --pz: 1.04; --ox: 50%; --oy: 46%; }
+.cine-stage.shot-medium { --pz: 1.17; --ox: 50%; --oy: 42%; }
+.cine-stage.shot-close { --pz: 1.46; --ox: 50%; --oy: 34%; }
+.cine-stage.shot-ots { --pz: 1.26; --ox: 66%; --oy: 46%; }
+.cine-stage.shot-side { --pz: 1.19; --ox: 32%; --oy: 46%; }
+.cine-stage.shot-low { --pz: 1.3; --ox: 50%; --oy: 74%; }
+.cine-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform-origin: var(--ox) var(--oy); transform: scale(var(--pz)); transition: opacity .5s ease; will-change: opacity, transform; }
+.cine-art.on { opacity: 1; animation: cineDrift 18s ease-out both; }
+@keyframes cineDrift {
+  from { transform: scale(var(--pz)) translate3d(0, 0, 0); }
+  to { transform: scale(calc(var(--pz) + .045)) translate3d(-.6%, 0, 0); }
+}
+.cine-grade { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5; }
+.cine-grade-soft { opacity: .22; }
 .scene-tint-day { background: linear-gradient(180deg, rgba(255, 244, 226, .18), rgba(255, 236, 214, .05)); mix-blend-mode: soft-light; opacity: .8; }
-.scene-tint-dawn { background: linear-gradient(180deg, rgba(255, 214, 190, .3), rgba(255, 240, 226, .06)); mix-blend-mode: soft-light; }
-.scene-tint-dusk { background: linear-gradient(180deg, rgba(255, 178, 140, .35), rgba(120, 90, 140, .2)); mix-blend-mode: soft-light; }
+.scene-tint-dawn { background: linear-gradient(180deg, rgba(255, 214, 190, .3), rgba(255, 240, 226, .06)); mix-blend-mode: soft-light; opacity: .8; }
+.scene-tint-dusk { background: linear-gradient(180deg, rgba(255, 178, 140, .34), rgba(120, 90, 140, .22)); mix-blend-mode: soft-light; opacity: .85; }
 .scene-tint-night { background: linear-gradient(180deg, rgba(46, 40, 84, .55), rgba(20, 18, 40, .45)); mix-blend-mode: multiply; opacity: .8; }
-.scene-tint-warm { background: linear-gradient(180deg, rgba(255, 208, 150, .26), rgba(255, 236, 210, .08)); mix-blend-mode: soft-light; }
+.scene-tint-warm { background: linear-gradient(180deg, rgba(255, 208, 150, .26), rgba(255, 236, 210, .08)); mix-blend-mode: soft-light; opacity: .85; }
 .scene-tint-forest { background: linear-gradient(180deg, rgba(150, 190, 150, .22), rgba(60, 90, 70, .2)); mix-blend-mode: soft-light; }
-.scene-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 40%, rgba(0, 0, 0, 0) 45%, rgba(24, 16, 28, .55) 100%); }
-.scene-cast { position: absolute; inset: 0; pointer-events: none; }
-.scene-actor { position: absolute; bottom: 88px; height: calc(100% - 96px); width: auto; filter: drop-shadow(0 14px 22px rgba(30, 18, 40, .45)); animation: sceneFloatIn .5s ease both; }
-.scene-actor.left { left: 4%; }
-.scene-actor.right { right: 4%; }
-.scene-actor.small { height: 30%; right: 22%; bottom: 88px; }
+.cine-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(122% 92% at 50% 38%, rgba(0, 0, 0, 0) 42%, rgba(24, 16, 28, .58) 100%), linear-gradient(180deg, rgba(16, 10, 20, .45), rgba(16, 10, 20, 0) 22%, rgba(16, 10, 20, 0) 62%, rgba(16, 10, 20, .62)); }
+.cine-curtain { position: absolute; inset: 0; background: #0d0911; opacity: 0; pointer-events: none; transition: opacity .22s ease; z-index: 6; }
+.cine-curtain.on { opacity: 1; }
+.cine-cast { position: absolute; inset: 0; pointer-events: none; }
+.cine-actor { position: absolute; bottom: clamp(190px, 27vh, 250px); height: calc(100% - clamp(215px, 29vh, 275px)); width: auto; filter: drop-shadow(0 14px 22px rgba(30, 18, 40, .45)); animation: sceneFloatIn .5s ease both; }
+.cine-actor.left { left: 7%; }
+.cine-actor.right { right: 7%; }
+.cine-actor.small { height: 26%; right: 24%; bottom: clamp(190px, 27vh, 250px); }
+.cine-actor.bust {
+  height: 54%; width: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center top;
+  border: 2px solid rgba(246, 236, 216, .95); border-radius: 10px;
+  background: linear-gradient(180deg, #f0eefc, #e3def4);
+  box-shadow: 0 0 0 3px rgba(122, 90, 48, .45), 0 0 0 4px rgba(24, 15, 30, .22), 0 18px 40px rgba(24, 14, 32, .5);
+  filter: none;
+}
 @keyframes sceneFloatIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.scene-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 10px 190px 16px 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; color: #fdf7ec; background: linear-gradient(180deg, rgba(20, 13, 26, 0), rgba(20, 13, 26, .62) 26%, rgba(20, 13, 26, .92) 70%); text-shadow: 0 2px 12px rgba(20, 12, 24, .8); }
-.scene-kicker { text-shadow: 0 1px 6px rgba(16, 10, 20, .9); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #e6d3ac; margin-bottom: 6px; }
-.scene-title { margin: 0 0 6px; font-size: clamp(18px, 2.4vw, 30px); font-family: var(--font-display, serif); font-weight: 600; }
-.scene-caption { margin: 0; font-size: clamp(12.5px, 1.3vw, 15px); line-height: 1.55; color: #f4e9dc; max-width: 46ch; }
-.scene-controls { position: absolute; right: 20px; bottom: 26px; display: flex; gap: 8px; z-index: 3; }
-.scene-btn { border: 1px solid rgba(201, 173, 117, .55); background: rgba(28, 20, 34, .62); color: #f6ecdc; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; cursor: pointer; backdrop-filter: blur(6px); }
-.scene-btn:hover { background: rgba(48, 36, 58, .8); }
-.scene-btn.primary { background: rgba(201, 173, 117, .9); color: #2a2030; border-color: rgba(255, 244, 226, .6); font-weight: 600; }
+
+.cine-top { position: absolute; top: clamp(14px, 3vh, 30px); left: clamp(16px, 3vw, 42px); right: clamp(16px, 3vw, 36px); display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; pointer-events: none; z-index: 7; }
+.cine-heading { max-width: 60%; }
+.cine-kicker { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #efdcb8; text-shadow: 0 2px 12px rgba(10, 6, 14, .95); }
+.cine-title-text { display: block; margin-top: 5px; font-family: var(--serif); font-size: clamp(17px, 2.1vw, 27px); line-height: 1.2; color: #fdf7ec; text-shadow: 0 2px 16px rgba(10, 6, 14, .95); }
+.cine-dots { display: flex; gap: 5px; margin-top: 10px; }
+.cine-dot { width: 16px; height: 3px; border-radius: 2px; background: rgba(248, 239, 221, .32); transition: background .2s ease, width .2s ease; }
+.cine-dot.on { background: #d9b06a; width: 24px; }
+
+.cine-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; pointer-events: auto; max-width: 52%; }
+.cine-btn { border: 1px solid rgba(217, 176, 106, .45); background: rgba(26, 17, 32, .58); color: #f2e6d2; padding: 7px 13px; border-radius: 999px; font-size: 11.5px; letter-spacing: .04em; cursor: pointer; backdrop-filter: blur(9px); transition: background .15s ease, color .15s ease; }
+.cine-btn:hover { background: rgba(58, 42, 68, .88); }
+.cine-btn.on { background: rgba(217, 176, 106, .92); color: #2a2030; border-color: rgba(255, 244, 226, .7); font-weight: 600; }
+.cine-btn.primary { background: rgba(217, 176, 106, .92); color: #2a2030; border-color: rgba(255, 244, 226, .65); font-weight: 600; }
+.cine-btn.primary:hover { background: #f0d49b; }
+
+.cine-dialogue { position: absolute; left: 50%; bottom: clamp(16px, 3.4vh, 42px); transform: translateX(-50%); width: min(1000px, calc(100% - clamp(24px, 6vw, 96px))); padding: 18px 28px 22px; border-radius: 16px; background: linear-gradient(180deg, rgba(44, 30, 52, .84), rgba(24, 16, 30, .95)); border: 1px solid rgba(217, 176, 106, .5); box-shadow: 0 24px 64px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(248, 239, 221, .08); backdrop-filter: blur(12px); color: #f8efdd; z-index: 5; cursor: pointer; }
+.cine-speaker { font-family: var(--serif); font-size: 12.5px; letter-spacing: .18em; text-transform: uppercase; color: #e7cd9b; margin-bottom: 7px; }
+.cine-speaker.narrator { color: #cbb6dd; font-style: italic; letter-spacing: .06em; text-transform: none; font-size: 13px; }
+.cine-text { margin: 0; font-family: var(--serif); font-size: clamp(14px, 1.5vw, 18px); line-height: 1.64; min-height: 3.2em; color: #f8efdd; text-shadow: 0 2px 10px rgba(12, 8, 16, .55); }
+.cine-advance { position: absolute; right: 20px; bottom: 12px; color: #d9b06a; font-size: 10px; opacity: 0; animation: cineBlink 1.5s ease-in-out infinite; }
+.cine-advance.on { opacity: .92; }
+@keyframes cineBlink { 0%, 100% { transform: translateY(0); opacity: .4; } 50% { transform: translateY(3px); opacity: 1; } }
+.cine-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.cine-choice { text-align: left; padding: 10px 15px; border-radius: 10px; border: 1px solid rgba(217, 176, 106, .5); background: rgba(62, 45, 72, .7); color: #f8efdd; font-family: var(--serif); font-size: 13.5px; cursor: pointer; transition: background .15s ease, color .15s ease, transform .15s ease; }
+.cine-choice:hover { background: rgba(217, 176, 106, .92); color: #2a2030; transform: translateX(3px); }
+
+.cine-history { position: absolute; inset: 0; display: none; padding: 74px 8vw 46px; overflow: auto; background: rgba(16, 11, 22, .94); backdrop-filter: blur(7px); z-index: 9; }
+.cine-history.open { display: block; }
+.cine-hrow { max-width: 880px; margin: 0 auto 15px; font-family: var(--serif); font-size: 15px; line-height: 1.62; color: #f8efdd; }
+.cine-hrow.narrator { color: #cbb6dd; font-style: italic; }
+.cine-hwho { display: block; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #e7cd9b; margin-bottom: 3px; font-style: normal; }
+.cine-hclose { position: absolute; top: 22px; right: 26px; }
+
 .vault-scene-btn { margin-left: auto; }
 .scene-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .scene-card { padding: 0; border: 1px solid rgba(201, 173, 117, .45); border-radius: 12px; overflow: hidden; background: #fbf6ec; cursor: pointer; text-align: left; }
@@ -2551,20 +2595,17 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .scene-card-cat { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a08a6a; }
 .scene-card-title { font-size: 13px; color: #4a3a2a; font-weight: 600; margin-top: 2px; }
 .scene-card-meta { font-size: 11px; color: #8a7a6a; margin-top: 3px; }
-/* a character whose official full body is missing shows a portrait card, never another body:
-   a matted, gold-edged frame so the bust reads as a deliberate portrait, not a broken sprite */
-.scene-actor.bust {
-  height: 62%; bottom: 96px; width: auto; aspect-ratio: 4 / 5;
-  object-fit: cover; object-position: center top;
-  border: 2px solid rgba(246, 236, 216, .95); border-radius: 10px;
-  background: linear-gradient(180deg, #f0eefc, #e3def4);
-  box-shadow: 0 0 0 3px rgba(122, 90, 48, .45), 0 0 0 4px rgba(24, 15, 30, .22), 0 18px 40px rgba(24, 14, 32, .5);
-  filter: none;
-}
-.scene-actor.bust.left { left: 5%; }
-.scene-actor.bust.right { right: 5%; }
-@media (max-width: 700px) {
-  .scene-actor.bust { height: 52%; bottom: 88px; border-width: 4px; }
+
+@media (max-width: 760px) {
+  .cine-top { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+  .cine-heading { max-width: 100%; }
+  .cine-tools { justify-content: flex-start; max-width: 100%; }
+  .cine-btn { padding: 6px 10px; font-size: 10.5px; }
+  .cine-dialogue { padding: 14px 16px 18px; max-height: 42vh; overflow: auto; }
+  .cine-text { min-height: 2.4em; }
+  .cine-actor { bottom: 150px; height: calc(100% - 175px); }
+  .cine-actor.bust { height: 42%; }
+  .cine-actor.small { height: 18%; }
 }
 .rel-art-note { display: block; margin-top: 6px; font-size: 10.5px; letter-spacing: .04em; color: #a08a6a; text-align: center; }
 /* character psychology, city life and the memory journal */
@@ -7047,6 +7088,213 @@ window.SAN = window.SAN || {};
    illustrations exist yet, so scenes are composed from the illustrated
    location plate plus the official character artwork. */
 window.SAN_SCENE_ILLUSTRATED = {};
+</script>
+<script>
+/* Sanctuary — cinematic scene scripts.
+   A script is a sequence of illustrated shots with the lines spoken over each
+   one. The images are generated at build time and cached in assets/scenes/;
+   the game never asks an image API for anything while playing.
+
+   Frame fields:
+     art    scene asset id, resolved to assets/scenes/<art>.<ext>
+            (omit it to reuse the location plate with the official artwork)
+     shot   wide | medium | close | ots | side | low — camera framing
+     light  dawn | day | dusk | night | warm | forest
+     lines  [{ who: 'narrator' | 'player' | npcId, text, choices? }]
+
+   A choice may jump to another frame (`frame`) so one scene can end two ways
+   without touching gameplay state. */
+window.SAN_SCENE_SCRIPTS = {
+  /* ------------- main story: meeting Mira for the first time ------------- */
+  'mira-chat-first': {
+    cat: 'conversations',
+    title: 'A Chance Meeting',
+    location: 'Sanctuary Village',
+    frames: [
+      {
+        art: 'main_story/chance_meeting/scene_01', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'Sanctuary wakes slowly. Smoke climbs from the bakery chimney, and the square smells of warm bread and wet stone.' },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_02', shot: 'side', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'You take the long way round, the way you always do, and let the morning settle on your shoulders.' },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_03', shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'At the bakery door, someone is balancing a basket of bread against the frame — and losing.' },
+          { who: 'mira', text: 'Oh — hold on. Don\'t move. If this tips, I\'m blaming the weather.' },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_04', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'She looks up. You are already halfway across the square, and neither of you pretends not to have noticed.' },
+          {
+            who: 'narrator',
+            text: 'The bread settles. So does the morning.',
+            choices: [
+              { label: 'Steady the basket before it tips', frame: 4 },
+              { label: 'Wait, and let her ask for help', frame: 5 },
+            ],
+          },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_05', shot: 'close', light: 'warm',
+        lines: [
+          { who: 'mira', text: 'There. Thank you. You have the look of someone who hasn\'t eaten yet.' },
+          { who: 'player', text: 'Is it that obvious?' },
+          { who: 'mira', text: 'Only to people who feed strangers for a living.' },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_06', shot: 'ots', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She turns back to the counter, then thinks better of it and turns around again.' },
+          { who: 'mira', text: 'Mira. I run this place. Well — I run the oven. The oven runs me.' },
+          { who: 'player', text: 'Then I\'ll come back when the oven is in charge.' },
+        ],
+      },
+      {
+        art: 'main_story/chance_meeting/scene_07', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'She tucks a roll into your hands before you can argue, and walks you to the corner like it is the most ordinary thing in the world.' },
+          { who: 'narrator', text: 'The morning is suddenly much warmer.' },
+        ],
+      },
+    ],
+  },
+
+  /* ------------- romance: a date with Lucien on the shore ------------- */
+  'lucien-date': {
+    cat: 'romance',
+    title: 'The First Date',
+    location: 'The Shore at Sunset',
+    frames: [
+      {
+        art: 'romance/lighthouse_dusk/scene_01', shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'The tide goes out slowly, as if it is being polite about it.' },
+          { who: 'lucien', text: 'I come down here when the lamp is lit and there is nothing left to do. It is the only hour that does not ask anything of me.' },
+        ],
+      },
+      {
+        art: 'romance/lighthouse_dusk/scene_01', shot: 'medium', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'He says it to the sea, not to you. Then, carefully, he turns.' },
+          { who: 'player', text: 'And now?' },
+        ],
+      },
+      {
+        art: 'romance/lighthouse_dusk/scene_02', shot: 'close', light: 'night',
+        lines: [
+          { who: 'lucien', text: 'Now it asks whether you would stay a little longer. Politely. It is a very polite hour.' },
+        ],
+      },
+      {
+        art: 'romance/lighthouse_dusk/scene_01', shot: 'side', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'The sun slips under the water. Neither of you moves to leave.' },
+        ],
+      },
+    ],
+  },
+
+  /* ------------- romance: the confession in the lamp room ------------- */
+  'lucien-confession': {
+    cat: 'romance',
+    title: 'The Confession',
+    location: 'The Lighthouse',
+    frames: [
+      {
+        art: 'romance/lighthouse_dusk/scene_02', shot: 'medium', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'The lamp room is warm with brass light, and the sea is a dark cloth beyond the glass.' },
+          { who: 'lucien', text: 'I have been trying to find a way to say this that does not sound like a warning.' },
+        ],
+      },
+      {
+        art: 'romance/lighthouse_dusk/scene_02', shot: 'ots', light: 'night',
+        lines: [
+          { who: 'player', text: 'Try the plain way.' },
+          { who: 'narrator', text: 'He sets the lantern down, so he has both hands free to be honest with.' },
+        ],
+      },
+      {
+        art: 'romance/lighthouse_dusk/scene_02', shot: 'close', light: 'night',
+        lines: [
+          { who: 'lucien', text: 'I would like to be someone you come back to. Not the light. Me.' },
+        ],
+      },
+    ],
+  },
+
+  /* ------------- conversation: meeting Elowen in the greenhouse ------------- */
+  'elowen-chat-first': {
+    cat: 'conversations',
+    title: 'A First Meeting',
+    location: 'The Shared Greenhouse',
+    frames: [
+      {
+        art: 'friendship/greenhouse_afternoon/scene_01', shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The greenhouse door sticks. You lift it, and the air inside is green and warm.' },
+        ],
+      },
+      {
+        art: 'friendship/greenhouse_afternoon/scene_01', shot: 'medium', light: 'day',
+        lines: [
+          { who: 'elowen', text: 'Oh. Hello. Sorry — I did not hear you over the watering.' },
+          { who: 'narrator', text: 'He wipes his hands twice on his apron, then a third time, for luck.' },
+        ],
+      },
+      {
+        art: 'friendship/greenhouse_afternoon/scene_01', shot: 'side', light: 'day',
+        lines: [
+          { who: 'player', text: 'I can come back.' },
+        ],
+      },
+      {
+        art: 'friendship/greenhouse_afternoon/scene_01', shot: 'close', light: 'day',
+        lines: [
+          { who: 'elowen', text: 'No. Stay. I mean — you can stay. The seedlings do not mind company.' },
+        ],
+      },
+    ],
+  },
+
+  /* ------------- intimate: the morning after, told in light and objects ------------- */
+  'mira-night': {
+    cat: 'intimate',
+    title: 'Morning After',
+    location: 'Your Cottage',
+    frames: [
+      {
+        art: 'intimate/cottage_dawn/scene_01', shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'Dawn comes in through the lace, thin and gold.' },
+        ],
+      },
+      {
+        art: 'intimate/cottage_dawn/scene_01', shot: 'medium', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'Two cups on the table. One of them is still warm.' },
+        ],
+      },
+      {
+        art: 'intimate/cottage_dawn/scene_01', shot: 'close', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'You leave the quilt where it fell, and let the morning be ordinary.' },
+        ],
+      },
+    ],
+  },
+};
 </script>
 <script>
 /* Sanctuary — cinematic scene catalog.
@@ -14432,13 +14680,24 @@ window.SAN_SCENE_ILLUSTRATED = {};
     });
     return true;
   };
+  let guestRetry = 0;
   RM.maybeAskGuest = function () {
     if (!RM.guestPending()) return;
-    setTimeout(function () {
+    // one retry loop at a time: entering the cottage again must not stack timers
+    if (guestRetry) return;
+    const attempt = function () {
+      guestRetry = 0;
+      if (!RM.guestPending()) return;
       if (!SAN.world || SAN.world.cur !== 'home') return;
-      if (SAN.ui.isPaused() || SAN.scenes.active) return;
-      RM.askGuest();
-    }, 700);
+      if (SAN.ui.isPaused() || SAN.scenes.active) {
+        // a panel, a dialogue or a scene is in the way; the evening is not over,
+        // so keep knocking while the player is still home
+        guestRetry = setTimeout(attempt, 700);
+        return;
+      }
+      if (!RM.askGuest()) guestRetry = setTimeout(attempt, 700);
+    };
+    guestRetry = setTimeout(attempt, 700);
   };
 
   RM.addCottageGuest = function (W) {
@@ -14602,10 +14861,13 @@ window.SAN_SCENE_ILLUSTRATED = {};
 })();
 </script>
 <script>
-/* Sanctuary — cinematic scenes.
-   A scene is a composed frame: an illustrated location plate (generated once at
-   build time, cached on disk) plus the official character artwork on top. No
-   character is ever redrawn, and nothing is requested from an API while playing. */
+/* Sanctuary — cinematic scene playback.
+   A scene is now an illustrated sequence: one or more full-bleed story
+   illustrations, each with its own camera framing, lighting and dialogue. The
+   images live in assets/scenes/ and are produced ahead of time by the scene
+   generator, so nothing is requested from an API while the game runs. A scene
+   with no script yet still plays, compositing the location plate and the
+   official character artwork in the same cinematic frame. */
 (function () {
   const SM = (SAN.scenes = {});
   const D = () => SAN.data.scenes;
@@ -14613,8 +14875,16 @@ window.SAN_SCENE_ILLUSTRATED = {};
 
   SM.active = false;
   SM.current = null;
+
   let layer = null;
   let closeCb = null;
+  let pb = null;              // playback session
+  let artA = null;
+  let artB = null;
+  let artFront = null;
+  let keyBound = false;
+
+  const scriptBook = () => (typeof window !== 'undefined' && window.SAN_SCENE_SCRIPTS) || {};
 
   function state() {
     const s = S();
@@ -14625,20 +14895,34 @@ window.SAN_SCENE_ILLUSTRATED = {};
     return s.scenes;
   }
 
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* ---------------- asset resolution ---------------- */
   SM.ext = function () {
     const e = typeof window !== 'undefined' ? window.SAN_SCENE_EXT : '';
     return e === 'webp' ? 'webp' : 'jpg';
   };
-  SM.backdropSrc = function (key) {
-    const path = D().backdropPath(key, SM.ext());
-    // versioned so a regenerated plate is never masked by the browser cache
+
+  /* scene ids are relative to assets/scenes/ and lose their original extension:
+     the build ships JPEG locally and the same pixels as WebP when published */
+  SM.artSrc = function (art) {
+    if (!art) return '';
+    let p = String(art);
+    if (!/^assets\//.test(p)) p = 'assets/scenes/' + p;
+    p = p.replace(/\.(png|jpe?g|webp)$/i, '');
+    const path = p + '.' + SM.ext();
     return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
   };
 
-  function safeImg(src) {
-    return src ? String(src).replace(/"/g, '&quot;') : '';
-  }
+  SM.backdropSrc = function (key) {
+    const path = D().backdropPath(key, SM.ext());
+    return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
+  };
 
+  /* ---------------- official cast artwork (fallback + profiles) ---------------- */
   function playerArt() {
     if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
     return '';
@@ -14675,7 +14959,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
     if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
     if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
     if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
-    return {
+    const spec = {
       id,
       cat,
       key: o.key || cat,
@@ -14692,12 +14976,61 @@ window.SAN_SCENE_ILLUSTRATED = {};
       year: s ? s.time.year : 1,
       at: Date.now(),
     };
+    spec.script = scriptFor(spec);
+    if (spec.script) {
+      if (spec.script.title) spec.title = spec.script.title;
+      if (spec.script.location) spec.location = spec.script.location;
+      if (spec.script.cat) spec.cat = spec.script.cat;
+    }
+    return spec;
+  };
+
+  /* ---------------- script lookup ---------------- */
+  function scriptFor(spec) {
+    if (!spec) return null;
+    const book = scriptBook();
+    if (book[spec.id]) return book[spec.id];
+    const legacy = (D().ILLUSTRATED || {})[spec.id];
+    if (legacy) {
+      return {
+        id: spec.id,
+        title: spec.title,
+        frames: [{ art: legacy, shot: 'wide', lines: [{ who: 'narrator', text: spec.caption || '' }] }],
+      };
+    }
+    return null;
+  }
+  SM.scriptFor = scriptFor;
+
+  /* the still used for a gallery card: the first illustrated shot, else the plate */
+  SM.thumbFor = function (entry) {
+    if (!entry) return '';
+    const script = scriptFor(entry);
+    if (script && script.frames) {
+      const shot = script.frames.filter((f) => f.art)[0];
+      if (shot) return SM.artSrc(shot.art);
+    }
+    return SM.backdropSrc(entry.backdrop);
+  };
+
+  /* ---------------- preloading ---------------- */
+  const warmed = {};
+  SM.preload = function (specOrId) {
+    const spec = typeof specOrId === 'string' ? { id: specOrId } : specOrId;
+    if (!spec) return;
+    const script = spec.script || scriptFor(spec);
+    if (!script || !script.frames) return;
+    script.frames.forEach((f) => {
+      if (!f.art || warmed[f.art]) return;
+      warmed[f.art] = true;
+      const img = new Image();
+      img.src = SM.artSrc(f.art);
+    });
   };
 
   /* ---------------- public triggers ---------------- */
   SM.activity = function (npcId, actId) {
     const frame = D().ACTIVITY_FRAMES[actId] || { cat: 'daily', title: 'Together', frame: '' };
-    const npc = SAN.data.npcs[npcId] || {};
     let caption = frame.frame;
     if (SAN.romance) {
       const line = SAN.romance.npcLine(npcId, actId);
@@ -14719,7 +15052,6 @@ window.SAN_SCENE_ILLUSTRATED = {};
       const lines = SAN.romance.eventLines(npcId, kind);
       if (lines && lines.length) caption = lines[0];
     }
-    const npc = SAN.data.npcs[npcId] || {};
     return SM.build({
       cat: frame.cat, title: frame.title, caption, npc: npcId, key: kind,
       npcMood: kind === 'story' ? 'serious' : kind === 'anniversary' ? 'happy' : 'gentle',
@@ -14741,88 +15073,393 @@ window.SAN_SCENE_ILLUSTRATED = {};
     });
   };
 
-  /* ---------------- rendering ---------------- */
+  /* ---------------- playback stage ---------------- */
   function ensureLayer() {
     if (layer && document.body.contains(layer)) return layer;
     layer = document.createElement('div');
     layer.id = 'scene-layer';
-    layer.className = 'scene-layer hidden';
+    layer.className = 'cine-layer hidden';
     layer.innerHTML = `
-      <div class="scene-frame">
-        <img class="scene-bg" id="scene-bg" alt="" draggable="false">
-        <div class="scene-grade" id="scene-grade"></div>
-        <div class="scene-vignette"></div>
-        <div class="scene-cast" id="scene-cast"></div>
-        <div class="scene-plate">
-          <div class="scene-kicker" id="scene-kicker"></div>
-          <h3 class="scene-title" id="scene-title"></h3>
-          <p class="scene-caption" id="scene-caption"></p>
+      <div class="cine-stage shot-wide" id="cine-stage">
+        <img class="cine-art a" alt="" draggable="false">
+        <img class="cine-art b" alt="" draggable="false">
+        <div class="cine-grade" id="cine-grade"></div>
+        <div class="cine-vignette"></div>
+        <div class="cine-cast" id="cine-cast"></div>
+        <div class="cine-curtain" id="cine-curtain"></div>
+
+        <div class="cine-top">
+          <div class="cine-heading">
+            <div class="cine-kicker" id="cine-kicker"></div>
+            <span class="cine-title-text" id="cine-title"></span>
+            <div class="cine-dots" id="cine-dots"></div>
+          </div>
+          <div class="cine-tools" id="cine-tools">
+            <button class="cine-btn" id="cine-auto" title="Advance the dialogue automatically">Auto</button>
+            <button class="cine-btn" id="cine-skip" title="Skip to the end of this scene">Skip</button>
+            <button class="cine-btn" id="cine-history" title="Everything said so far">History</button>
+            <button class="cine-btn" id="cine-replay" title="Play this scene again">Replay</button>
+            <button class="cine-btn" id="cine-journal" title="Save this moment to the memory journal">Save to Journal</button>
+            <button class="cine-btn primary" id="cine-next" title="Continue">Continue</button>
+          </div>
         </div>
-        <div class="scene-controls">
-          <button class="scene-btn" id="scene-replay">Replay</button>
-          <button class="scene-btn" id="scene-journal">Save to journal</button>
-          <button class="scene-btn primary" id="scene-skip">Skip</button>
-          <button class="scene-btn primary" id="scene-next">Continue</button>
+
+        <div class="cine-history" id="cine-history"></div>
+
+        <div class="cine-dialogue" id="cine-dialogue">
+          <div class="cine-speaker" id="cine-speaker"></div>
+          <p class="cine-text" id="cine-text"></p>
+          <div class="cine-choices" id="cine-choices"></div>
+          <span class="cine-advance" id="cine-advance" aria-hidden="true">▼</span>
         </div>
       </div>`;
     document.body.appendChild(layer);
-    layer.querySelector('#scene-skip').addEventListener('click', () => SM.close());
-    layer.querySelector('#scene-next').addEventListener('click', () => SM.close());
-    layer.querySelector('#scene-replay').addEventListener('click', () => { if (SM.current) SM.render(SM.current, true); });
-    layer.querySelector('#scene-journal').addEventListener('click', () => SM.saveToJournal());
+
+    artA = layer.querySelector('.cine-art.a');
+    artB = layer.querySelector('.cine-art.b');
+    artFront = artA;
+
+    layer.querySelector('#cine-auto').addEventListener('click', (e) => { e.stopPropagation(); toggleAuto(); });
+    layer.querySelector('#cine-skip').addEventListener('click', (e) => { e.stopPropagation(); skipToEnd(); });
+    layer.querySelector('#cine-history').addEventListener('click', (e) => { e.stopPropagation(); toggleHistory(); });
+    layer.querySelector('#cine-replay').addEventListener('click', (e) => { e.stopPropagation(); if (pb) start(pb.spec, true); });
+    layer.querySelector('#cine-journal').addEventListener('click', (e) => { e.stopPropagation(); SM.saveToJournal(); });
+    layer.querySelector('#cine-next').addEventListener('click', (e) => { e.stopPropagation(); SM.close(); });
+
+    layer.addEventListener('click', (e) => {
+      if (!SM.active) return;
+      if (e.target.closest('.cine-tools, .cine-choices, .cine-history, .cine-btn, .cine-choice')) return;
+      advance();
+    });
+
+    if (!keyBound) {
+      keyBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (!SM.active) return;
+        if (e.key === 'Escape') { e.preventDefault(); SM.close(); }
+        else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          advance();
+        }
+      }, true);
+    }
     return layer;
   }
 
-  SM.render = function (spec, replay) {
-    const el = ensureLayer();
-    const bg = el.querySelector('#scene-bg');
-    const grade = el.querySelector('#scene-grade');
-    const cast = el.querySelector('#scene-cast');
-    el.querySelector('#scene-kicker').textContent = (D().CATEGORIES[spec.cat] || 'Scene') + (spec.location ? ' · ' + spec.location : '');
-    el.querySelector('#scene-title').textContent = spec.title;
-    el.querySelector('#scene-caption').textContent = spec.caption || '';
+  function speakerName(who) {
+    if (!who || who === 'narrator') return 'Narration';
+    if (who === 'player') {
+      const s = S();
+      return (s && s.player && s.player.name) || 'You';
+    }
+    const n = SAN.data.npcs[who];
+    return (n && n.name) || who;
+  }
 
-    const full = spec.illustrated;
-    bg.src = full || SM.backdropSrc(spec.backdrop);
-    bg.onerror = function () { bg.classList.add('scene-bg-missing'); };
-    grade.className = 'scene-grade ' + (D().TIME_TINT[spec.tint] || 'scene-tint-day') + (full ? ' scene-grade-soft' : '');
+  function currentLines() {
+    const f = (pb && pb.frames[pb.fi]) || {};
+    if (f.lines && f.lines.length) return f.lines;
+    if (pb && pb.spec && pb.spec.caption) return [{ who: 'narrator', text: pb.spec.caption }];
+    return [];
+  }
 
+  /* cross-fade between two stacked images so a shot change never flashes */
+  function setArt(src) {
+    if (!src) return;
+    const back = artFront === artA ? artB : artA;
+    const swap = function () {
+      back.onload = null;
+      back.onerror = null;
+      back.classList.add('on');
+      artFront.classList.remove('on');
+      artFront = back;
+    };
+    back.onload = swap;
+    back.onerror = function () {
+      back.onerror = null;
+      back.onload = swap;
+      back.src = SM.backdropSrc(pb.spec.backdrop);
+    };
+    back.src = src;
+    if (back.complete && back.naturalWidth) swap();
+  }
+
+  function compositeCast(host) {
+    (pb.spec.actors || []).forEach((a) => {
+      if (!a.src) return;
+      const img = document.createElement('img');
+      img.className = 'cine-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
+      img.src = a.src;
+      img.alt = a.label || '';
+      img.draggable = false;
+      img.onerror = function () { img.remove(); };
+      host.appendChild(img);
+    });
+  }
+
+  function renderDots() {
+    const dots = layer.querySelector('#cine-dots');
+    const html = [];
+    for (let i = 0; i < pb.frames.length; i++) html.push('<i class="cine-dot' + (i === pb.fi ? ' on' : '') + '"></i>');
+    dots.innerHTML = html.join('');
+  }
+
+  function applyFrame() {
+    const f = pb.frames[pb.fi] || {};
+    const stage = layer.querySelector('#cine-stage');
+    stage.className = 'cine-stage shot-' + (f.shot || 'wide');
+    const tint = f.light || pb.spec.tint;
+    layer.querySelector('#cine-grade').className = 'cine-grade ' + (D().TIME_TINT[tint] || 'scene-tint-day') + (f.art ? ' cine-grade-soft' : '');
+
+    const cast = layer.querySelector('#cine-cast');
     cast.innerHTML = '';
-    if (!full) {
-      spec.actors.forEach((a) => {
-        if (!a.src) return;
-        const img = document.createElement('img');
-        img.className = 'scene-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
-        img.src = a.src;
-        img.alt = a.label || '';
-        img.draggable = false;
-        img.onerror = function () { img.remove(); };
-        cast.appendChild(img);
+    if (f.art) setArt(SM.artSrc(f.art));
+    else {
+      setArt(SM.backdropSrc(pb.spec.backdrop));
+      compositeCast(cast);
+    }
+
+    layer.querySelector('#cine-kicker').textContent =
+      (D().CATEGORIES[pb.spec.cat] || 'Scene') + (pb.spec.location ? ' · ' + pb.spec.location : '');
+    layer.querySelector('#cine-title').textContent = (pb.script && pb.script.title) || pb.spec.title || '';
+    layer.querySelector('#cine-text').textContent = '';
+    layer.querySelector('#cine-speaker').textContent = '';
+    layer.querySelector('#cine-choices').innerHTML = '';
+    layer.querySelector('#cine-advance').classList.remove('on');
+    renderDots();
+    pb.li = -1;
+    pb.choiceMade = false;
+  }
+
+  /* ---------------- line playback ---------------- */
+  function paintLine(ln) {
+    const narr = !ln.who || ln.who === 'narrator';
+    const sp = layer.querySelector('#cine-speaker');
+    sp.className = 'cine-speaker' + (narr ? ' narrator' : '');
+    sp.textContent = narr ? 'Narration' : speakerName(ln.who);
+    pb.fullText = ln.text || '';
+    pb.shown.push({ who: ln.who, text: pb.fullText });
+  }
+
+  function typeText(text) {
+    const t = layer.querySelector('#cine-text');
+    clearTimeout(pb.timer);
+    t.textContent = '';
+    pb.typing = true;
+    if (!text) { pb.typing = false; afterLine(); return; }
+    let i = 0;
+    const step = function () {
+      if (!pb || !pb.typing) return;
+      i++;
+      t.textContent = text.slice(0, i);
+      if (i >= text.length) { pb.typing = false; afterLine(); return; }
+      pb.timer = setTimeout(step, 17);
+    };
+    pb.timer = setTimeout(step, 90);
+  }
+
+  function afterLine() {
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    layer.querySelector('#cine-advance').classList.toggle('on', !(ln && ln.choices));
+    if (ln && ln.choices) renderChoices(ln.choices);
+    if (pb.auto) {
+      clearTimeout(pb.timer);
+      pb.timer = setTimeout(function () {
+        if (pb && pb.auto && !pb.typing) advance();
+      }, 2400);
+    }
+  }
+
+  function showLine() {
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    if (!ln) { nextFrame(); return; }
+    layer.querySelector('#cine-choices').innerHTML = '';
+    layer.querySelector('#cine-advance').classList.remove('on');
+    paintLine(ln);
+    typeText(pb.fullText);
+  }
+
+  function renderChoices(list) {
+    const box = layer.querySelector('#cine-choices');
+    box.innerHTML = '';
+    list.forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'cine-choice';
+      b.textContent = c.label;
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!pb || pb.choiceMade) return;
+        pb.choiceMade = true;
+        clearTimeout(pb.timer);
+        box.innerHTML = '';
+        layer.querySelector('#cine-advance').classList.remove('on');
+        if (c.frame != null && pb.frames[c.frame]) {
+          pb.fi = c.frame;
+          applyFrame();
+          advance();
+          return;
+        }
+        advance();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function advance() {
+    if (!pb || !SM.active) return;
+    if (pb.typing) {
+      pb.typing = false;
+      clearTimeout(pb.timer);
+      layer.querySelector('#cine-text').textContent = pb.fullText;
+      afterLine();
+      return;
+    }
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    if (ln && ln.choices && !pb.choiceMade) return;
+    if (pb.li + 1 < lines.length) { pb.li++; showLine(); return; }
+    nextFrame();
+  }
+
+  function nextFrame() {
+    clearTimeout(pb.timer);
+    if (pb.fi + 1 < pb.frames.length) {
+      const curtain = layer.querySelector('#cine-curtain');
+      curtain.classList.add('on');
+      setTimeout(function () {
+        if (!pb) return;
+        pb.fi++;
+        applyFrame();
+        setTimeout(function () {
+          if (!pb) return;
+          curtain.classList.remove('on');
+          advance();
+        }, 120);
+      }, 240);
+      return;
+    }
+    SM.close();
+  }
+
+  function skipToEnd() {
+    if (!pb) return;
+    clearTimeout(pb.timer);
+    pb.auto = false;
+    syncAuto();
+    pb.fi = pb.frames.length - 1;
+    applyFrame();
+    const lines = currentLines();
+    pb.li = Math.max(0, lines.length - 1);
+    const ln = lines[pb.li];
+    if (ln) {
+      paintLine(ln);
+      layer.querySelector('#cine-text').textContent = pb.fullText;
+      layer.querySelector('#cine-advance').classList.add('on');
+      layer.querySelector('#cine-choices').innerHTML = '';
+      pb.typing = false;
+    }
+    SAN.ui && SAN.ui.toast && SAN.ui.toast('Scene skipped.', 'scene');
+  }
+
+  function toggleAuto() {
+    if (!pb) return;
+    pb.auto = !pb.auto;
+    syncAuto();
+    if (pb.auto && !pb.typing) afterLine();
+  }
+  function syncAuto() {
+    const b = layer.querySelector('#cine-auto');
+    if (b) b.classList.toggle('on', !!(pb && pb.auto));
+  }
+
+  function toggleHistory() {
+    if (!pb) return;
+    const h = layer.querySelector('#cine-history');
+    const open = !h.classList.contains('open');
+    if (open) {
+      const rows = pb.shown.map(function (r) {
+        const narr = !r.who || r.who === 'narrator';
+        return '<div class="cine-hrow' + (narr ? ' narrator' : '') + '">' +
+          (narr ? '' : '<span class="cine-hwho">' + esc(speakerName(r.who)) + '</span>') +
+          esc(r.text) + '</div>';
+      }).join('');
+      h.innerHTML = '<button class="cine-btn cine-hclose" id="cine-hclose">Close</button>' +
+        (rows || '<div class="cine-hrow narrator">Nothing has been said yet.</div>');
+      h.querySelector('#cine-hclose').addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleHistory();
       });
     }
-    layer.classList.remove('hidden');
-    // force a reflow so the fade always starts, even when requestAnimationFrame
-    // is throttled in a background window
-    layer.classList.remove('open');
-    void layer.offsetWidth;
-    layer.classList.add('open');
+    h.classList.toggle('open', open);
+    pb.auto = false;
+    syncAuto();
+  }
+
+  /* ---------------- session lifecycle ---------------- */
+  function start(spec, replay) {
+    const el = ensureLayer();
+    const script = spec.script || scriptFor(spec);
+    const frames = script && script.frames && script.frames.length
+      ? script.frames
+      : [{ shot: 'wide', lines: spec.caption ? [{ who: 'narrator', text: spec.caption }] : [] }];
+    pb = {
+      spec: spec,
+      script: script,
+      frames: frames,
+      fi: 0,
+      li: -1,
+      typing: false,
+      timer: null,
+      auto: false,
+      shown: [],
+      choiceMade: false,
+      replay: !!replay,
+      fullText: '',
+    };
+    el.querySelector('#cine-history').classList.remove('open');
+    el.querySelector('#cine-history').innerHTML = '';
+    el.classList.remove('hidden');
+    applyFrame();
+    syncAuto();
+    el.classList.remove('open');
+    void el.offsetWidth;          // restart the fade even in a throttled window
+    el.classList.add('open');
     SM.active = true;
-    if (!replay) {
-      const st = state();
-      if (st) {
-        st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
-        st.log.push({ id: spec.id, cat: spec.cat, title: spec.title, caption: spec.caption, backdrop: spec.backdrop, npc: spec.npc, day: spec.day, season: spec.season, year: spec.year });
-        if (st.log.length > 120) st.log.shift();
-      }
-    }
+    if (!replay) logScene(spec, script);
+    advance();
+    setTimeout(function () { if (pb) SM.preload(spec); }, 600);
     SAN.audio && SAN.audio.sfx('open');
-  };
+  }
+
+  function logScene(spec, script) {
+    const st = state();
+    if (!st) return;
+    st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
+    st.log.push({
+      id: spec.id,
+      cat: spec.cat,
+      title: spec.title,
+      caption: spec.caption,
+      backdrop: spec.backdrop,
+      npc: spec.npc,
+      day: spec.day,
+      season: spec.season,
+      year: spec.year,
+      frames: script && script.frames ? script.frames.length : 1,
+    });
+    if (st.log.length > 120) st.log.shift();
+  }
+
+  SM.render = function (spec, replay) { start(spec, replay); };
 
   SM.show = function (spec, cb) {
     if (!spec) { if (cb) cb(); return false; }
     SM.current = spec;
     closeCb = cb || null;
-    SM.render(spec, false);
+    start(spec, false);
     return true;
   };
 
@@ -14832,29 +15469,34 @@ window.SAN_SCENE_ILLUSTRATED = {};
   SM.showDaily = function (key, opts, cb) { return SM.show(SM.daily(key, opts), cb); };
 
   SM.close = function () {
-    if (!layer) return;
-    layer.classList.remove('open');
+    if (!layer || !SM.active) return;
+    if (pb) clearTimeout(pb.timer);
     SM.active = false;
+    layer.classList.remove('open');
     const cb = closeCb;
     closeCb = null;
-    setTimeout(() => {
+    setTimeout(function () {
       if (!SM.active && layer) layer.classList.add('hidden');
-      if (cb) { try { cb(); } catch (e) { console.error(e); } }
-    }, 260);
+      pb = null;
+      if (cb) {
+        try { cb(); } catch (e) { console.error(e); }
+      }
+    }, 320);
   };
 
   /* ---------------- memory journal ---------------- */
   SM.saveToJournal = function () {
-    const spec = SM.current;
+    const spec = (pb && pb.spec) || SM.current;
     if (!spec) return;
     const s = S();
+    const text = spec.title + (spec.caption ? ' — ' + spec.caption : '');
     if (s && SAN.memory && SAN.memory.add) {
-      SAN.memory.add({ kind: 'scene', text: spec.title + (spec.caption ? ' — ' + spec.caption : ''), scene: spec.id });
+      SAN.memory.add({ kind: 'scene', text: text, scene: spec.id });
     } else if (s) {
       s.memories = s.memories || [];
       s.memories.push({ kind: 'scene', text: spec.title, scene: spec.id, day: s.time.day });
     }
-    SAN.ui && SAN.ui.toast('Saved to your memory journal.', 'save');
+    SAN.ui && SAN.ui.toast && SAN.ui.toast('Saved to your memory journal.', 'save');
   };
 
   SM.history = function () {
@@ -20206,7 +20848,7 @@ window.SAN_SCENE_ILLUSTRATED = {};
     list.forEach((entry) => {
       const card = document.createElement('button');
       card.className = 'scene-card';
-      card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.backdropSrc(entry.backdrop)}')"></div>
+      card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.thumbFor(entry)}')"></div>
         <div class="scene-card-body">
           <div class="scene-card-cat">${U.esc(SAN.data.scenes.CATEGORIES[entry.cat] || entry.cat)}</div>
           <div class="scene-card-title">${U.esc(entry.title)}</div>

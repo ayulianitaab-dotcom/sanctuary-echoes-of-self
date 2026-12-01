@@ -654,13 +654,24 @@
     });
     return true;
   };
+  let guestRetry = 0;
   RM.maybeAskGuest = function () {
     if (!RM.guestPending()) return;
-    setTimeout(function () {
+    // one retry loop at a time: entering the cottage again must not stack timers
+    if (guestRetry) return;
+    const attempt = function () {
+      guestRetry = 0;
+      if (!RM.guestPending()) return;
       if (!SAN.world || SAN.world.cur !== 'home') return;
-      if (SAN.ui.isPaused() || SAN.scenes.active) return;
-      RM.askGuest();
-    }, 700);
+      if (SAN.ui.isPaused() || SAN.scenes.active) {
+        // a panel, a dialogue or a scene is in the way; the evening is not over,
+        // so keep knocking while the player is still home
+        guestRetry = setTimeout(attempt, 700);
+        return;
+      }
+      if (!RM.askGuest()) guestRetry = setTimeout(attempt, 700);
+    };
+    guestRetry = setTimeout(attempt, 700);
   };
 
   RM.addCottageGuest = function (W) {

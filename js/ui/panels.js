@@ -1449,7 +1449,7 @@
     list.forEach((entry) => {
       const card = document.createElement('button');
       card.className = 'scene-card';
-      card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.backdropSrc(entry.backdrop)}')"></div>
+      card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.thumbFor(entry)}')"></div>
         <div class="scene-card-body">
           <div class="scene-card-cat">${U.esc(SAN.data.scenes.CATEGORIES[entry.cat] || entry.cat)}</div>
           <div class="scene-card-title">${U.esc(entry.title)}</div>

@@ -1,7 +1,10 @@
-/* Sanctuary — cinematic scenes.
-   A scene is a composed frame: an illustrated location plate (generated once at
-   build time, cached on disk) plus the official character artwork on top. No
-   character is ever redrawn, and nothing is requested from an API while playing. */
+/* Sanctuary — cinematic scene playback.
+   A scene is now an illustrated sequence: one or more full-bleed story
+   illustrations, each with its own camera framing, lighting and dialogue. The
+   images live in assets/scenes/ and are produced ahead of time by the scene
+   generator, so nothing is requested from an API while the game runs. A scene
+   with no script yet still plays, compositing the location plate and the
+   official character artwork in the same cinematic frame. */
 (function () {
   const SM = (SAN.scenes = {});
   const D = () => SAN.data.scenes;
@@ -9,8 +12,16 @@
 
   SM.active = false;
   SM.current = null;
+
   let layer = null;
   let closeCb = null;
+  let pb = null;              // playback session
+  let artA = null;
+  let artB = null;
+  let artFront = null;
+  let keyBound = false;
+
+  const scriptBook = () => (typeof window !== 'undefined' && window.SAN_SCENE_SCRIPTS) || {};
 
   function state() {
     const s = S();
@@ -21,20 +32,34 @@
     return s.scenes;
   }
 
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* ---------------- asset resolution ---------------- */
   SM.ext = function () {
     const e = typeof window !== 'undefined' ? window.SAN_SCENE_EXT : '';
     return e === 'webp' ? 'webp' : 'jpg';
   };
-  SM.backdropSrc = function (key) {
-    const path = D().backdropPath(key, SM.ext());
-    // versioned so a regenerated plate is never masked by the browser cache
+
+  /* scene ids are relative to assets/scenes/ and lose their original extension:
+     the build ships JPEG locally and the same pixels as WebP when published */
+  SM.artSrc = function (art) {
+    if (!art) return '';
+    let p = String(art);
+    if (!/^assets\//.test(p)) p = 'assets/scenes/' + p;
+    p = p.replace(/\.(png|jpe?g|webp)$/i, '');
+    const path = p + '.' + SM.ext();
     return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
   };
 
-  function safeImg(src) {
-    return src ? String(src).replace(/"/g, '&quot;') : '';
-  }
+  SM.backdropSrc = function (key) {
+    const path = D().backdropPath(key, SM.ext());
+    return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
+  };
 
+  /* ---------------- official cast artwork (fallback + profiles) ---------------- */
   function playerArt() {
     if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
     return '';
@@ -71,7 +96,7 @@
     if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
     if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
     if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
-    return {
+    const spec = {
       id,
       cat,
       key: o.key || cat,
@@ -88,12 +113,61 @@
       year: s ? s.time.year : 1,
       at: Date.now(),
     };
+    spec.script = scriptFor(spec);
+    if (spec.script) {
+      if (spec.script.title) spec.title = spec.script.title;
+      if (spec.script.location) spec.location = spec.script.location;
+      if (spec.script.cat) spec.cat = spec.script.cat;
+    }
+    return spec;
+  };
+
+  /* ---------------- script lookup ---------------- */
+  function scriptFor(spec) {
+    if (!spec) return null;
+    const book = scriptBook();
+    if (book[spec.id]) return book[spec.id];
+    const legacy = (D().ILLUSTRATED || {})[spec.id];
+    if (legacy) {
+      return {
+        id: spec.id,
+        title: spec.title,
+        frames: [{ art: legacy, shot: 'wide', lines: [{ who: 'narrator', text: spec.caption || '' }] }],
+      };
+    }
+    return null;
+  }
+  SM.scriptFor = scriptFor;
+
+  /* the still used for a gallery card: the first illustrated shot, else the plate */
+  SM.thumbFor = function (entry) {
+    if (!entry) return '';
+    const script = scriptFor(entry);
+    if (script && script.frames) {
+      const shot = script.frames.filter((f) => f.art)[0];
+      if (shot) return SM.artSrc(shot.art);
+    }
+    return SM.backdropSrc(entry.backdrop);
+  };
+
+  /* ---------------- preloading ---------------- */
+  const warmed = {};
+  SM.preload = function (specOrId) {
+    const spec = typeof specOrId === 'string' ? { id: specOrId } : specOrId;
+    if (!spec) return;
+    const script = spec.script || scriptFor(spec);
+    if (!script || !script.frames) return;
+    script.frames.forEach((f) => {
+      if (!f.art || warmed[f.art]) return;
+      warmed[f.art] = true;
+      const img = new Image();
+      img.src = SM.artSrc(f.art);
+    });
   };
 
   /* ---------------- public triggers ---------------- */
   SM.activity = function (npcId, actId) {
     const frame = D().ACTIVITY_FRAMES[actId] || { cat: 'daily', title: 'Together', frame: '' };
-    const npc = SAN.data.npcs[npcId] || {};
     let caption = frame.frame;
     if (SAN.romance) {
       const line = SAN.romance.npcLine(npcId, actId);
@@ -115,7 +189,6 @@
       const lines = SAN.romance.eventLines(npcId, kind);
       if (lines && lines.length) caption = lines[0];
     }
-    const npc = SAN.data.npcs[npcId] || {};
     return SM.build({
       cat: frame.cat, title: frame.title, caption, npc: npcId, key: kind,
       npcMood: kind === 'story' ? 'serious' : kind === 'anniversary' ? 'happy' : 'gentle',
@@ -137,88 +210,393 @@
     });
   };
 
-  /* ---------------- rendering ---------------- */
+  /* ---------------- playback stage ---------------- */
   function ensureLayer() {
     if (layer && document.body.contains(layer)) return layer;
     layer = document.createElement('div');
     layer.id = 'scene-layer';
-    layer.className = 'scene-layer hidden';
+    layer.className = 'cine-layer hidden';
     layer.innerHTML = `
-      <div class="scene-frame">
-        <img class="scene-bg" id="scene-bg" alt="" draggable="false">
-        <div class="scene-grade" id="scene-grade"></div>
-        <div class="scene-vignette"></div>
-        <div class="scene-cast" id="scene-cast"></div>
-        <div class="scene-plate">
-          <div class="scene-kicker" id="scene-kicker"></div>
-          <h3 class="scene-title" id="scene-title"></h3>
-          <p class="scene-caption" id="scene-caption"></p>
+      <div class="cine-stage shot-wide" id="cine-stage">
+        <img class="cine-art a" alt="" draggable="false">
+        <img class="cine-art b" alt="" draggable="false">
+        <div class="cine-grade" id="cine-grade"></div>
+        <div class="cine-vignette"></div>
+        <div class="cine-cast" id="cine-cast"></div>
+        <div class="cine-curtain" id="cine-curtain"></div>
+
+        <div class="cine-top">
+          <div class="cine-heading">
+            <div class="cine-kicker" id="cine-kicker"></div>
+            <span class="cine-title-text" id="cine-title"></span>
+            <div class="cine-dots" id="cine-dots"></div>
+          </div>
+          <div class="cine-tools" id="cine-tools">
+            <button class="cine-btn" id="cine-auto" title="Advance the dialogue automatically">Auto</button>
+            <button class="cine-btn" id="cine-skip" title="Skip to the end of this scene">Skip</button>
+            <button class="cine-btn" id="cine-history" title="Everything said so far">History</button>
+            <button class="cine-btn" id="cine-replay" title="Play this scene again">Replay</button>
+            <button class="cine-btn" id="cine-journal" title="Save this moment to the memory journal">Save to Journal</button>
+            <button class="cine-btn primary" id="cine-next" title="Continue">Continue</button>
+          </div>
         </div>
-        <div class="scene-controls">
-          <button class="scene-btn" id="scene-replay">Replay</button>
-          <button class="scene-btn" id="scene-journal">Save to journal</button>
-          <button class="scene-btn primary" id="scene-skip">Skip</button>
-          <button class="scene-btn primary" id="scene-next">Continue</button>
+
+        <div class="cine-history" id="cine-history"></div>
+
+        <div class="cine-dialogue" id="cine-dialogue">
+          <div class="cine-speaker" id="cine-speaker"></div>
+          <p class="cine-text" id="cine-text"></p>
+          <div class="cine-choices" id="cine-choices"></div>
+          <span class="cine-advance" id="cine-advance" aria-hidden="true">▼</span>
         </div>
       </div>`;
     document.body.appendChild(layer);
-    layer.querySelector('#scene-skip').addEventListener('click', () => SM.close());
-    layer.querySelector('#scene-next').addEventListener('click', () => SM.close());
-    layer.querySelector('#scene-replay').addEventListener('click', () => { if (SM.current) SM.render(SM.current, true); });
-    layer.querySelector('#scene-journal').addEventListener('click', () => SM.saveToJournal());
+
+    artA = layer.querySelector('.cine-art.a');
+    artB = layer.querySelector('.cine-art.b');
+    artFront = artA;
+
+    layer.querySelector('#cine-auto').addEventListener('click', (e) => { e.stopPropagation(); toggleAuto(); });
+    layer.querySelector('#cine-skip').addEventListener('click', (e) => { e.stopPropagation(); skipToEnd(); });
+    layer.querySelector('#cine-history').addEventListener('click', (e) => { e.stopPropagation(); toggleHistory(); });
+    layer.querySelector('#cine-replay').addEventListener('click', (e) => { e.stopPropagation(); if (pb) start(pb.spec, true); });
+    layer.querySelector('#cine-journal').addEventListener('click', (e) => { e.stopPropagation(); SM.saveToJournal(); });
+    layer.querySelector('#cine-next').addEventListener('click', (e) => { e.stopPropagation(); SM.close(); });
+
+    layer.addEventListener('click', (e) => {
+      if (!SM.active) return;
+      if (e.target.closest('.cine-tools, .cine-choices, .cine-history, .cine-btn, .cine-choice')) return;
+      advance();
+    });
+
+    if (!keyBound) {
+      keyBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (!SM.active) return;
+        if (e.key === 'Escape') { e.preventDefault(); SM.close(); }
+        else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          advance();
+        }
+      }, true);
+    }
     return layer;
   }
 
-  SM.render = function (spec, replay) {
-    const el = ensureLayer();
-    const bg = el.querySelector('#scene-bg');
-    const grade = el.querySelector('#scene-grade');
-    const cast = el.querySelector('#scene-cast');
-    el.querySelector('#scene-kicker').textContent = (D().CATEGORIES[spec.cat] || 'Scene') + (spec.location ? ' · ' + spec.location : '');
-    el.querySelector('#scene-title').textContent = spec.title;
-    el.querySelector('#scene-caption').textContent = spec.caption || '';
+  function speakerName(who) {
+    if (!who || who === 'narrator') return 'Narration';
+    if (who === 'player') {
+      const s = S();
+      return (s && s.player && s.player.name) || 'You';
+    }
+    const n = SAN.data.npcs[who];
+    return (n && n.name) || who;
+  }
 
-    const full = spec.illustrated;
-    bg.src = full || SM.backdropSrc(spec.backdrop);
-    bg.onerror = function () { bg.classList.add('scene-bg-missing'); };
-    grade.className = 'scene-grade ' + (D().TIME_TINT[spec.tint] || 'scene-tint-day') + (full ? ' scene-grade-soft' : '');
+  function currentLines() {
+    const f = (pb && pb.frames[pb.fi]) || {};
+    if (f.lines && f.lines.length) return f.lines;
+    if (pb && pb.spec && pb.spec.caption) return [{ who: 'narrator', text: pb.spec.caption }];
+    return [];
+  }
 
+  /* cross-fade between two stacked images so a shot change never flashes */
+  function setArt(src) {
+    if (!src) return;
+    const back = artFront === artA ? artB : artA;
+    const swap = function () {
+      back.onload = null;
+      back.onerror = null;
+      back.classList.add('on');
+      artFront.classList.remove('on');
+      artFront = back;
+    };
+    back.onload = swap;
+    back.onerror = function () {
+      back.onerror = null;
+      back.onload = swap;
+      back.src = SM.backdropSrc(pb.spec.backdrop);
+    };
+    back.src = src;
+    if (back.complete && back.naturalWidth) swap();
+  }
+
+  function compositeCast(host) {
+    (pb.spec.actors || []).forEach((a) => {
+      if (!a.src) return;
+      const img = document.createElement('img');
+      img.className = 'cine-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
+      img.src = a.src;
+      img.alt = a.label || '';
+      img.draggable = false;
+      img.onerror = function () { img.remove(); };
+      host.appendChild(img);
+    });
+  }
+
+  function renderDots() {
+    const dots = layer.querySelector('#cine-dots');
+    const html = [];
+    for (let i = 0; i < pb.frames.length; i++) html.push('<i class="cine-dot' + (i === pb.fi ? ' on' : '') + '"></i>');
+    dots.innerHTML = html.join('');
+  }
+
+  function applyFrame() {
+    const f = pb.frames[pb.fi] || {};
+    const stage = layer.querySelector('#cine-stage');
+    stage.className = 'cine-stage shot-' + (f.shot || 'wide');
+    const tint = f.light || pb.spec.tint;
+    layer.querySelector('#cine-grade').className = 'cine-grade ' + (D().TIME_TINT[tint] || 'scene-tint-day') + (f.art ? ' cine-grade-soft' : '');
+
+    const cast = layer.querySelector('#cine-cast');
     cast.innerHTML = '';
-    if (!full) {
-      spec.actors.forEach((a) => {
-        if (!a.src) return;
-        const img = document.createElement('img');
-        img.className = 'scene-actor ' + (a.side === 'left' ? 'left' : 'right') + (a.small ? ' small' : '') + (a.bust ? ' bust' : '');
-        img.src = a.src;
-        img.alt = a.label || '';
-        img.draggable = false;
-        img.onerror = function () { img.remove(); };
-        cast.appendChild(img);
+    if (f.art) setArt(SM.artSrc(f.art));
+    else {
+      setArt(SM.backdropSrc(pb.spec.backdrop));
+      compositeCast(cast);
+    }
+
+    layer.querySelector('#cine-kicker').textContent =
+      (D().CATEGORIES[pb.spec.cat] || 'Scene') + (pb.spec.location ? ' · ' + pb.spec.location : '');
+    layer.querySelector('#cine-title').textContent = (pb.script && pb.script.title) || pb.spec.title || '';
+    layer.querySelector('#cine-text').textContent = '';
+    layer.querySelector('#cine-speaker').textContent = '';
+    layer.querySelector('#cine-choices').innerHTML = '';
+    layer.querySelector('#cine-advance').classList.remove('on');
+    renderDots();
+    pb.li = -1;
+    pb.choiceMade = false;
+  }
+
+  /* ---------------- line playback ---------------- */
+  function paintLine(ln) {
+    const narr = !ln.who || ln.who === 'narrator';
+    const sp = layer.querySelector('#cine-speaker');
+    sp.className = 'cine-speaker' + (narr ? ' narrator' : '');
+    sp.textContent = narr ? 'Narration' : speakerName(ln.who);
+    pb.fullText = ln.text || '';
+    pb.shown.push({ who: ln.who, text: pb.fullText });
+  }
+
+  function typeText(text) {
+    const t = layer.querySelector('#cine-text');
+    clearTimeout(pb.timer);
+    t.textContent = '';
+    pb.typing = true;
+    if (!text) { pb.typing = false; afterLine(); return; }
+    let i = 0;
+    const step = function () {
+      if (!pb || !pb.typing) return;
+      i++;
+      t.textContent = text.slice(0, i);
+      if (i >= text.length) { pb.typing = false; afterLine(); return; }
+      pb.timer = setTimeout(step, 17);
+    };
+    pb.timer = setTimeout(step, 90);
+  }
+
+  function afterLine() {
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    layer.querySelector('#cine-advance').classList.toggle('on', !(ln && ln.choices));
+    if (ln && ln.choices) renderChoices(ln.choices);
+    if (pb.auto) {
+      clearTimeout(pb.timer);
+      pb.timer = setTimeout(function () {
+        if (pb && pb.auto && !pb.typing) advance();
+      }, 2400);
+    }
+  }
+
+  function showLine() {
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    if (!ln) { nextFrame(); return; }
+    layer.querySelector('#cine-choices').innerHTML = '';
+    layer.querySelector('#cine-advance').classList.remove('on');
+    paintLine(ln);
+    typeText(pb.fullText);
+  }
+
+  function renderChoices(list) {
+    const box = layer.querySelector('#cine-choices');
+    box.innerHTML = '';
+    list.forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'cine-choice';
+      b.textContent = c.label;
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!pb || pb.choiceMade) return;
+        pb.choiceMade = true;
+        clearTimeout(pb.timer);
+        box.innerHTML = '';
+        layer.querySelector('#cine-advance').classList.remove('on');
+        if (c.frame != null && pb.frames[c.frame]) {
+          pb.fi = c.frame;
+          applyFrame();
+          advance();
+          return;
+        }
+        advance();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function advance() {
+    if (!pb || !SM.active) return;
+    if (pb.typing) {
+      pb.typing = false;
+      clearTimeout(pb.timer);
+      layer.querySelector('#cine-text').textContent = pb.fullText;
+      afterLine();
+      return;
+    }
+    const lines = currentLines();
+    const ln = lines[pb.li];
+    if (ln && ln.choices && !pb.choiceMade) return;
+    if (pb.li + 1 < lines.length) { pb.li++; showLine(); return; }
+    nextFrame();
+  }
+
+  function nextFrame() {
+    clearTimeout(pb.timer);
+    if (pb.fi + 1 < pb.frames.length) {
+      const curtain = layer.querySelector('#cine-curtain');
+      curtain.classList.add('on');
+      setTimeout(function () {
+        if (!pb) return;
+        pb.fi++;
+        applyFrame();
+        setTimeout(function () {
+          if (!pb) return;
+          curtain.classList.remove('on');
+          advance();
+        }, 120);
+      }, 240);
+      return;
+    }
+    SM.close();
+  }
+
+  function skipToEnd() {
+    if (!pb) return;
+    clearTimeout(pb.timer);
+    pb.auto = false;
+    syncAuto();
+    pb.fi = pb.frames.length - 1;
+    applyFrame();
+    const lines = currentLines();
+    pb.li = Math.max(0, lines.length - 1);
+    const ln = lines[pb.li];
+    if (ln) {
+      paintLine(ln);
+      layer.querySelector('#cine-text').textContent = pb.fullText;
+      layer.querySelector('#cine-advance').classList.add('on');
+      layer.querySelector('#cine-choices').innerHTML = '';
+      pb.typing = false;
+    }
+    SAN.ui && SAN.ui.toast && SAN.ui.toast('Scene skipped.', 'scene');
+  }
+
+  function toggleAuto() {
+    if (!pb) return;
+    pb.auto = !pb.auto;
+    syncAuto();
+    if (pb.auto && !pb.typing) afterLine();
+  }
+  function syncAuto() {
+    const b = layer.querySelector('#cine-auto');
+    if (b) b.classList.toggle('on', !!(pb && pb.auto));
+  }
+
+  function toggleHistory() {
+    if (!pb) return;
+    const h = layer.querySelector('#cine-history');
+    const open = !h.classList.contains('open');
+    if (open) {
+      const rows = pb.shown.map(function (r) {
+        const narr = !r.who || r.who === 'narrator';
+        return '<div class="cine-hrow' + (narr ? ' narrator' : '') + '">' +
+          (narr ? '' : '<span class="cine-hwho">' + esc(speakerName(r.who)) + '</span>') +
+          esc(r.text) + '</div>';
+      }).join('');
+      h.innerHTML = '<button class="cine-btn cine-hclose" id="cine-hclose">Close</button>' +
+        (rows || '<div class="cine-hrow narrator">Nothing has been said yet.</div>');
+      h.querySelector('#cine-hclose').addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleHistory();
       });
     }
-    layer.classList.remove('hidden');
-    // force a reflow so the fade always starts, even when requestAnimationFrame
-    // is throttled in a background window
-    layer.classList.remove('open');
-    void layer.offsetWidth;
-    layer.classList.add('open');
+    h.classList.toggle('open', open);
+    pb.auto = false;
+    syncAuto();
+  }
+
+  /* ---------------- session lifecycle ---------------- */
+  function start(spec, replay) {
+    const el = ensureLayer();
+    const script = spec.script || scriptFor(spec);
+    const frames = script && script.frames && script.frames.length
+      ? script.frames
+      : [{ shot: 'wide', lines: spec.caption ? [{ who: 'narrator', text: spec.caption }] : [] }];
+    pb = {
+      spec: spec,
+      script: script,
+      frames: frames,
+      fi: 0,
+      li: -1,
+      typing: false,
+      timer: null,
+      auto: false,
+      shown: [],
+      choiceMade: false,
+      replay: !!replay,
+      fullText: '',
+    };
+    el.querySelector('#cine-history').classList.remove('open');
+    el.querySelector('#cine-history').innerHTML = '';
+    el.classList.remove('hidden');
+    applyFrame();
+    syncAuto();
+    el.classList.remove('open');
+    void el.offsetWidth;          // restart the fade even in a throttled window
+    el.classList.add('open');
     SM.active = true;
-    if (!replay) {
-      const st = state();
-      if (st) {
-        st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
-        st.log.push({ id: spec.id, cat: spec.cat, title: spec.title, caption: spec.caption, backdrop: spec.backdrop, npc: spec.npc, day: spec.day, season: spec.season, year: spec.year });
-        if (st.log.length > 120) st.log.shift();
-      }
-    }
+    if (!replay) logScene(spec, script);
+    advance();
+    setTimeout(function () { if (pb) SM.preload(spec); }, 600);
     SAN.audio && SAN.audio.sfx('open');
-  };
+  }
+
+  function logScene(spec, script) {
+    const st = state();
+    if (!st) return;
+    st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
+    st.log.push({
+      id: spec.id,
+      cat: spec.cat,
+      title: spec.title,
+      caption: spec.caption,
+      backdrop: spec.backdrop,
+      npc: spec.npc,
+      day: spec.day,
+      season: spec.season,
+      year: spec.year,
+      frames: script && script.frames ? script.frames.length : 1,
+    });
+    if (st.log.length > 120) st.log.shift();
+  }
+
+  SM.render = function (spec, replay) { start(spec, replay); };
 
   SM.show = function (spec, cb) {
     if (!spec) { if (cb) cb(); return false; }
     SM.current = spec;
     closeCb = cb || null;
-    SM.render(spec, false);
+    start(spec, false);
     return true;
   };
 
@@ -228,29 +606,34 @@
   SM.showDaily = function (key, opts, cb) { return SM.show(SM.daily(key, opts), cb); };
 
   SM.close = function () {
-    if (!layer) return;
-    layer.classList.remove('open');
+    if (!layer || !SM.active) return;
+    if (pb) clearTimeout(pb.timer);
     SM.active = false;
+    layer.classList.remove('open');
     const cb = closeCb;
     closeCb = null;
-    setTimeout(() => {
+    setTimeout(function () {
       if (!SM.active && layer) layer.classList.add('hidden');
-      if (cb) { try { cb(); } catch (e) { console.error(e); } }
-    }, 260);
+      pb = null;
+      if (cb) {
+        try { cb(); } catch (e) { console.error(e); }
+      }
+    }, 320);
   };
 
   /* ---------------- memory journal ---------------- */
   SM.saveToJournal = function () {
-    const spec = SM.current;
+    const spec = (pb && pb.spec) || SM.current;
     if (!spec) return;
     const s = S();
+    const text = spec.title + (spec.caption ? ' — ' + spec.caption : '');
     if (s && SAN.memory && SAN.memory.add) {
-      SAN.memory.add({ kind: 'scene', text: spec.title + (spec.caption ? ' — ' + spec.caption : ''), scene: spec.id });
+      SAN.memory.add({ kind: 'scene', text: text, scene: spec.id });
     } else if (s) {
       s.memories = s.memories || [];
       s.memories.push({ kind: 'scene', text: spec.title, scene: spec.id, day: s.time.day });
     }
-    SAN.ui && SAN.ui.toast('Saved to your memory journal.', 'save');
+    SAN.ui && SAN.ui.toast && SAN.ui.toast('Saved to your memory journal.', 'save');
   };
 
   SM.history = function () {

@@ -19,6 +19,7 @@ FILES=(
   js/data/lore-memories.js
   js/data/romance.js
   js/data/scenes-illustrated.js
+  js/data/scene-scripts.js
   js/data/scenes.js
   js/data/character.js
   js/data/quests.js
