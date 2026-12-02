@@ -5,10 +5,10 @@
      shot   wide | medium | close | ots | side | low
      light  dawn | day | dusk | night | warm | forest
      lines  [{ who: 'narrator' | 'player' | npcId, text, choices? }]
-   A mission carries exactly one illustration, declared once as `still`
-   (assets/scenes/missions/<quest>/scene_NN) and placed on frame `stillOn`
-   (default 0, clamped when a variant set is shorter). Every other frame uses
-   the location plate plus that character's own expression portrait.
+   A mission declares `stills`, one entry per frame of its base set (parallel to
+   `frames`): each is an illustration in assets/scenes/missions/<quest>/scene_NN
+   or empty for the plate plus portrait fallback. A variant set carries its own
+   `stills`, so a branch can show different art.
    An entry may carry `variants`; the first variant whose flag matches the save
    is played instead of the base frames, so a choice made earlier in the quest
    changes what the player sees. Mission scenes never touch gameplay state:
@@ -24,8 +24,7 @@
     location: 'Your Cottage',
     backdrop: 'cottage_day',
     summary: 'You look around the cottage you inherited, then walk down to the fountain and tell Nyssa you are staying.',
-    still: 'missions/main_arrive/scene_02',
-    stillOn: 1,
+    stills: ['missions/main_arrive/scene_01', 'missions/main_arrive/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'dawn',
@@ -53,7 +52,7 @@
     location: 'The Garden',
     backdrop: 'garden',
     summary: 'You till the old beds, plant three seeds, water them and harvest the first crop. Nyssa comes to look at the soil on your hands.',
-    still: 'missions/main_first_plant/scene_01',
+    stills: ['missions/main_first_plant/scene_01', 'missions/main_first_plant/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'day',
@@ -80,7 +79,7 @@
     location: 'Your Cottage',
     backdrop: 'cottage_night',
     summary: 'You open the journal that was left on your desk and write the first honest page. Nyssa tells you what the forest stones are for.',
-    still: 'missions/main_journal/scene_01',
+    stills: ['missions/main_journal/scene_01', 'missions/main_journal/scene_02'],
     frames: [
       {
         shot: 'close', light: 'warm',
@@ -106,7 +105,7 @@
     location: 'Sanctuary Village',
     backdrop: 'village',
     summary: 'You introduce yourself to four villagers and come back to the square with their names in your head.',
-    still: 'missions/main_meet/scene_01',
+    stills: ['missions/main_meet/scene_01', 'missions/main_meet/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'day',
@@ -134,8 +133,7 @@
     location: 'The Lighthouse',
     backdrop: 'lighthouse',
     summary: 'You bring two spiral shells back from the shore. Lucien restrings the wind chime on his porch and lets it speak again.',
-    still: 'missions/lh_1/scene_02',
-    stillOn: 1,
+    stills: ['missions/lh_1/scene_01', 'missions/lh_1/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'dusk',
@@ -163,7 +161,7 @@
     location: 'The Lighthouse',
     backdrop: 'lighthouse',
     summary: 'You show Lucien the photograph from the shore. He opens the drawer of unsent letters, and you decide together what to do with them.',
-    still: 'missions/lh_2/scene_01',
+    stills: ['missions/lh_2/scene_01'],
     frames: [
       {
         shot: 'medium', light: 'night',
@@ -177,6 +175,7 @@
     variants: [
       {
         flag: 'lh_letter_choice', value: 'read',
+        stills: ['missions/lh_2/scene_01'],
         frames: [
           {
             shot: 'close', light: 'warm',
@@ -190,6 +189,7 @@
       },
       {
         flag: 'lh_letter_choice', value: 'sealed',
+        stills: ['missions/lh_2/scene_01'],
         frames: [
           {
             shot: 'medium', light: 'night',
@@ -211,8 +211,7 @@
     location: 'The Lighthouse, Lamp Room',
     backdrop: 'lighthouse',
     summary: 'You light the great lamp with Lucien at dusk. The light goes out over the water, and he says the thing he has never said.',
-    still: 'missions/lh_3/scene_02',
-    stillOn: 1,
+    stills: ['missions/lh_3/scene_01', 'missions/lh_3/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'night',
@@ -233,6 +232,7 @@
     variants: [
       {
         flag: 'lh_lamp_choice', value: 'here',
+        stills: ['missions/lh_3/scene_02'],
         frames: [
           { shot: 'close', light: 'warm', lines: [
             { who: 'narrator', text: 'The wick catches. Gold, white, gold. The sea takes the light and carries it out past the point.' },
@@ -244,6 +244,7 @@
       },
       {
         flag: 'lh_lamp_choice', value: 'honest',
+        stills: ['missions/lh_3/scene_02'],
         frames: [
           { shot: 'close', light: 'warm', lines: [
             { who: 'narrator', text: 'The wick catches. Gold, white, gold. Below, the village windows answer one by one.' },
@@ -263,7 +264,7 @@
     location: 'The Shared Greenhouse',
     backdrop: 'greenhouse',
     summary: 'Elowen insists he is nearly done. You find a way to help without taking the work out of his hands.',
-    still: 'missions/gh_1/scene_02',
+    stills: ['missions/gh_1/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'day',
@@ -277,6 +278,7 @@
     variants: [
       {
         flag: 'gh_help_choice', value: 'stay',
+        stills: ['missions/gh_1/scene_02'],
         frames: [
           { shot: 'medium', light: 'day', lines: [
             { who: 'narrator', text: 'You kneel down and start pulling weeds beside him. Neither of you speaks for ten minutes. It is not uncomfortable.' },
@@ -287,6 +289,7 @@
       },
       {
         flag: 'gh_help_choice', value: 'space',
+        stills: ['missions/gh_1/scene_02'],
         frames: [
           { shot: 'medium', light: 'day', lines: [
             { who: 'narrator', text: 'You stack the soft fibre by the door where he can reach it, then step back out into the cool of the yard.' },
@@ -305,7 +308,7 @@
     location: 'The Shared Greenhouse',
     backdrop: 'greenhouse',
     summary: 'You plant and water the shared beds together. Elowen says the sentence he practised, and means it.',
-    still: 'missions/gh_2/scene_01',
+    stills: ['missions/gh_2/scene_01', 'missions/gh_2/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'day',
@@ -334,7 +337,7 @@
     location: 'The Shared Greenhouse',
     backdrop: 'greenhouse',
     summary: 'The first starflower opens in the shared greenhouse. Elowen sits with you among the flowers and admits he is proud.',
-    still: 'missions/gh_3/scene_01',
+    stills: ['missions/gh_3/scene_01', 'missions/gh_3/scene_02'],
     frames: [
       {
         shot: 'close', light: 'warm',
@@ -364,7 +367,7 @@
     location: 'The Windmill Yard',
     backdrop: 'windmill',
     summary: 'You sit with Rowan on the mill steps and help him reframe one thought. Which thought you choose decides what he carries away.',
-    still: 'missions/wm_1/scene_02',
+    stills: ['missions/wm_1/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'day',
@@ -378,6 +381,7 @@
     variants: [
       {
         flag: 'reframe_choice', value: 'kind',
+        stills: ['missions/wm_1/scene_02'],
         frames: [
           { shot: 'close', light: 'warm', lines: [
             { who: 'player', text: 'Or maybe they just like you.' },
@@ -389,6 +393,7 @@
       },
       {
         flag: 'reframe_choice', value: 'dismiss',
+        stills: ['missions/wm_1/scene_02'],
         frames: [
           { shot: 'close', light: 'day', lines: [
             { who: 'player', text: 'You are overthinking it.' },
@@ -399,6 +404,7 @@
       },
       {
         flag: 'reframe_choice', value: 'skip',
+        stills: ['missions/wm_1/scene_02'],
         frames: [
           { shot: 'wide', light: 'dusk', lines: [
             { who: 'player', text: 'We do not have to talk about it.' },
@@ -417,7 +423,7 @@
     location: 'The Windmill',
     backdrop: 'windmill',
     summary: 'You gather Rowan\'s scattered notes and lay them out on the mill table. He puts them in a drawer and opens a window.',
-    still: 'missions/wm_2/scene_01',
+    stills: ['missions/wm_2/scene_01', 'missions/wm_2/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'day',
@@ -446,7 +452,7 @@
     location: 'The Windmill, Evening',
     backdrop: 'windmill',
     summary: 'You go to the windmill at dusk. Rowan has made tea, and nobody analyses anything.',
-    still: 'missions/wm_3/scene_01',
+    stills: ['missions/wm_3/scene_01', 'missions/wm_3/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'dusk',
@@ -475,7 +481,7 @@
     location: "Mira's Bakery",
     backdrop: 'bakery',
     summary: 'You bring Mira something she did not bake herself. She sits down in her own shop for the first time all day.',
-    still: 'missions/side_mira/scene_01',
+    stills: ['missions/side_mira/scene_01', 'missions/side_mira/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'warm',
@@ -504,7 +510,7 @@
     location: 'The Pier',
     backdrop: 'beach_sunset',
     summary: 'You find Finn\'s grandfather\'s star-shaped hook on the pier. He holds the last of his grandfather that he actually used.',
-    still: 'missions/side_finn/scene_01',
+    stills: ['missions/side_finn/scene_01', 'missions/side_finn/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'dusk',
@@ -531,7 +537,7 @@
     location: 'The Library',
     backdrop: 'library',
     summary: 'You give Aria two pages of your journal for the village ledger. She files them without reading them, mostly.',
-    still: 'missions/side_aria/scene_01',
+    stills: ['missions/side_aria/scene_01', 'missions/side_aria/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'warm',
@@ -559,7 +565,7 @@
     location: 'The Flower Shop',
     backdrop: 'flower',
     summary: 'Celeste arranges your three flowers into a bouquet for the lighthouse and refuses to say who it is for.',
-    still: 'missions/side_celeste/scene_01',
+    stills: ['missions/side_celeste/scene_01', 'missions/side_celeste/scene_02'],
     frames: [
       {
         shot: 'close', light: 'day',
@@ -587,7 +593,7 @@
     location: 'The Tea Shop',
     backdrop: 'teashop',
     summary: 'You show Theo the broken music box. He recognises it, and decides what to do with the thing he sold years ago.',
-    still: 'missions/side_theo/scene_01',
+    stills: ['missions/side_theo/scene_01', 'missions/side_theo/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'warm',
@@ -615,7 +621,7 @@
     location: 'Your Cottage',
     backdrop: 'cottage_day',
     summary: 'You build a cat bed and put it in the sunbeam. Your cat investigates it with deep suspicion, then claims it.',
-    still: 'missions/side_cat/scene_01',
+    stills: ['missions/side_cat/scene_01', 'missions/side_cat/scene_02'],
     frames: [
       {
         shot: 'medium', light: 'warm',
@@ -641,7 +647,7 @@
     location: 'The Memory Forest',
     backdrop: 'forest',
     summary: 'You care for three memory stones. Nyssa finds you on the path and tells you that visiting counts.',
-    still: 'missions/side_memory/scene_01',
+    stills: ['missions/side_memory/scene_01', 'missions/side_memory/scene_02'],
     frames: [
       {
         shot: 'wide', light: 'forest',

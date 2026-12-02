@@ -170,11 +170,12 @@ if (is_dir($sceneSrc)) {
             exit(1);
         }
         // the published copy is never wider than the stage it is shown on.
-        // mission stills are one per quest, so they ship smaller and lighter
-        // than the eight location plates; the pixels are only rescaled.
+        // mission art has an illustration on most frames, so it ships at a
+        // tighter profile than the eight location plates and stays inside the
+        // deploy budget; the pixels are only rescaled.
         $isMission = strpos($rel, 'missions/') === 0;
-        $maxW = $isMission ? 960 : 1280;
-        $quality = $isMission ? 62 : 78;
+        $maxW = $isMission ? 840 : 1280;
+        $quality = $isMission ? 50 : 78;
         $w = imagesx($im);
         $h = imagesy($im);
         if ($w > $maxW) {

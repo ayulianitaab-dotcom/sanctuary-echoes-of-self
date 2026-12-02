@@ -54,26 +54,22 @@
     const flags = (s && s.flags) || {};
     const variants = def.variants || [];
     let frames = def.frames || [];
+    let stills = def.stills || [];
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i];
       if (!v || !v.frames) continue;
       const got = flags[v.flag];
       const want = v.value;
       const ok = Array.isArray(want) ? want.indexOf(got) >= 0 : got === want;
-      if (ok) { frames = v.frames; break; }
+      if (ok) { frames = v.frames; stills = v.stills || stills; break; }
     }
     if (!frames.length) return frames;
-    /* one illustration per mission, declared once as `still` and placed on the
-       frame that carries the moment. Variant frame sets are shorter than the
-       base set, so the index is clamped rather than skipped. Other frames stay
-       illustration-free and render as plate plus portrait card. */
-    if (def.still) {
-      const at = Math.min(Math.max(0, def.stillOn || 0), frames.length - 1);
-      frames = frames.map(function (f, i) {
-        return i === at ? Object.assign({}, f, { art: def.still }) : f;
-      });
-    }
-    return frames;
+    /* `stills` runs parallel to the frames of the same set (base or chosen
+       variant): an entry is that frame's illustration, or empty for the plate
+       plus portrait fallback. */
+    return frames.map(function (f, i) {
+      return stills[i] ? Object.assign({}, f, { art: stills[i] }) : f;
+    });
   }
 
   function missionScript(spec) {

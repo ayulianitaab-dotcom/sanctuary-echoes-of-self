@@ -280,9 +280,6 @@
   N.aria = {
     // the file in assets/portraits/aria/fullbody.png is not a usable cinematic
     // full body (flat plate background), so Aria is declared bust-only until the
-    // official full-body artwork exists: every view shows her own portrait
-    // instead, and scenes draw it as a framed portrait card.
-    fullBodyMissing: true,
     id: 'aria', name: 'Aria', title: 'Village Librarian', age: 29, gender: 'feminine', pronoun: 'she',
     colors: { hair: '#5b4636', skin: '#e6c6a8', eye: '#6f8fa8', dress: '#6a7f96', accent: '#f2ead9', ribbon: '#c2a67c' },
     hair: 'bob', accessory: 'glasses',
@@ -408,9 +405,9 @@
 
   /* =========================================================
      OFFICIAL CHARACTER ARTWORK — one registry per character
-     Every character ships nine expressions in assets/portraits/<id>/;
-     the full body ships too, except where an NPC is marked fullBodyMissing
-     (Aria): there the character stays bust-only until real artwork exists.
+     Every character ships the eight designed expressions in
+     assets/portraits/<id>/ plus their own full body. A character marked
+     fullBodyMissing stays bust-only (none are, after the 2026-12 regeneration).
      Paths are always built from that character's own id, so an NPC can
      never show another NPC's face. render.portraitArtFor() reads this
      registry, and any mood a character does not ship falls back to
@@ -429,8 +426,13 @@
     surprised: 'surprised.png',
   };
 
-  // these two official sets ship nine files: no separate surprised face
-  const NPC_ART_GAPS = { lucien: ['surprised'], elowen: ['surprised'] };
+  // the regenerated sets ship the eight designed moods; no separate surprised
+  // face, so that mood falls back to the character's own neutral portrait
+  const NPC_ART_GAPS = {
+    nyssa: ['surprised'], lucien: ['surprised'], elowen: ['surprised'],
+    rowan: ['surprised'], mira: ['surprised'], celeste: ['surprised'],
+    theo: ['surprised'], aria: ['surprised'], finn: ['surprised'],
+  };
 
   D.npcArt = function (id) {
     const expressions = {};

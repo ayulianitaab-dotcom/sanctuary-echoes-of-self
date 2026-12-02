@@ -47,7 +47,7 @@ content and save data are untouched; no migration renames anything.
 
 ## Missions with a completion scene
 
-| Quest id | Mission | Character | Location | Illustration |
+| Quest id | Mission | Character | Location | First illustration |
 |---|---|---|---|---|
 | `main_arrive` | A Room With A Window | Nyssa | Your Cottage | `missions/main_arrive/scene_02` |
 | `main_first_plant` | Something Small and Green | Nyssa | The Garden | `missions/main_first_plant/scene_01` |
@@ -71,38 +71,44 @@ content and save data are untouched; no migration renames anything.
 | `side_memory` | A Garden In Stone | Nyssa | Memory Forest | `missions/side_memory/scene_01` |
 | `board_*` | Village Board Delivery | — | Bulletin Board | plate only (`__board`) |
 
-One illustration per mission. It is declared once on the mission entry as
-`still` (plus `stillOn`, the frame that carries the moment); the scene engine
-attaches it to the frame actually played, clamping the index when a variant set
-is shorter than the base set. The 27 scattered per-frame `art:` refs were
-removed, so no mission can drift back to two files. Every other frame
-deliberately uses the approved fallback: location plate plus a single framed
-expression portrait of the character (or the plate alone where no character is
-present — daily board deliveries and `side_cat`).
+Every playable mission now carries an illustration on each of its frames.
+`stills` is declared once per frame set and runs parallel to `frames`: entry 0
+is frame 1's art, entry 1 is frame 2's, and an empty entry falls back to the
+location plate plus a framed expression portrait. A variant set carries its own
+`stills`, so a branch can open on different art — `lh_3` shows the lamp-room
+illustration whether it plays the base two-frame scene or the shorter
+here/honest branch. Only the daily board template (`__board`) stays plate-only,
+because its frames are generated from the real objective text.
 
-Branching is in the dialogue, not in extra art: `lh_letter_choice` (read/sealed),
-`lh_lamp_choice` (here/honest), `gh_help_choice` (stay/space) and
-`reframe_choice` (kind/dismiss/skip) select different frames; the mission's one
-still is shared by those branches.
+Branching is in the dialogue and in the stills list: `lh_letter_choice`
+(read/sealed), `lh_lamp_choice` (here/honest), `gh_help_choice` (stay/space) and
+`reframe_choice` (kind/dismiss/skip) select different frames, and each branch
+declares the art that belongs to it.
 
 ## Assets
 
-Twenty 1392×752 JPEGs in `assets/scenes/missions/`, generated in the game's
-painterly-anime style. The deploy build re-encodes them to WebP at 960 px, q62.
-Published bundle: 10,085,588 bytes of the 10,485,760 allowed (~400 KB spare).
+Thirty-seven 1392×752 JPEGs in `assets/scenes/missions/`, generated in the
+game's painterly-anime style: both frames of most missions, one shared still for
+the single-frame variant branches. The deploy build re-encodes mission art at
+840 px, q50 — tighter than the 1280 px location plates so thirty-seven files
+still fit the deploy budget. Staged bundle: 10,356,129 bytes of the 10,485,760
+allowed (~129 KB spare).
 
-Not yet illustrated (falls back to plate + portrait on purpose): daily board
-deliveries, and every secondary frame of the twenty missions above.
+Still unillustrated on purpose: daily board deliveries only.
 
 ## Verification performed
 
 Local server (`php -S 127.0.0.1:8091`) and the game's own systems, driven in a
 browser session:
 
-- `main_arrive` turn-in: objectives complete → reward applied → scene opens with
-  the location plate on frame 1 and `missions/main_arrive/scene_02.jpg` on
-  frame 2 → scene closes → "Mission complete — A Room With A Window" toast, no
-  plain "Quest complete" toast → next chapter started.
+- `main_arrive` turn-in: objectives complete → reward applied → scene opens on
+  the cottage illustration (frame 1) and the square illustration (frame 2) →
+  scene closes → "Mission complete — A Room With A Window" toast, no plain
+  "Quest complete" toast → next chapter started.
+- Secondary art: frame 1 of `main_arrive` now loads
+  `assets/scenes/missions/main_arrive/scene_01.webp` (840 px) instead of the
+  plate + portrait card; a journal replay of `lh_3` shows `scene_01` on the base
+  set and `scene_02` on the honest branch, each from its own `stills` list.
 - Scene Journal: card shows mission title, location, day/season and the mission
   thumbnail; Replay reopens the scene with its illustration; Illustration opens
   the lightbox; Dialogue lists the saved transcript with speaker names. Replay
@@ -114,7 +120,8 @@ browser session:
 - Duplicate guard: `completeMission` on an already-played mission returns false;
   `played` is keyed by quest id and persisted in the save.
 - Branching: `lh_3` with `lh_lamp_choice = honest` shows "I do not know how long
-  I can stay."; with `here` it shows "I am here.", both over the same still.
+  I can stay."; with `here` it shows "I am here.", each branch over its own
+  still.
 - Board quests resolve through `__board` and use the village plate.
 - Rapid clicks during a frame cross-fade are now ignored; before that fix a
   second transition could step past the last frame and overwrite the last
@@ -135,6 +142,36 @@ The two `resumePending` timers in the HUD and title-screen load paths are now
 `SAN.scenes.offerPending(900)`, which replaces a pending offer instead of
 stacking a second dialogue.
 
-Not verified: the published (WebP) build on the live site, the full quest-line
+Not verified: the deployed preview after this asset change, the full quest-line
 playthroughs by hand, and the untouched friendship/romance/intimacy scenes
-(they were not modified by this work).
+(they were not modified by this work). The WebP output itself was checked from
+`deploy/public` on a local server (840 px files, all 200, console empty), but it
+has not been deployed since the secondary frames were added.
+
+## Cast replacement pass (2026-12-02)
+
+All scene art whose frame shows a character was regenerated against the new
+cast, so the plates and the dialogue portraits now agree. Paths and ids were not
+changed; `js/data/mission-scenes.js` and `js/data/scene-scripts.js` still point at
+the same `stills` / `art` entries, so Journal replay, mission branches,
+illustration lightboxes and the pending-scene resume all resolve as before.
+
+- Regenerated: 33 mission plates (`missions/**`) and 16 non-mission plates —
+  `chance_meeting/scene_02–07`, the six `*_meeting` plates,
+  `romance/lighthouse_dusk/scene_01–02`, `friendship/greenhouse_afternoon`,
+  `intimate/cottage_dawn`.
+- Kept: the nine location backdrops, `chance_meeting/scene_01`,
+  `main_arrive/scene_01`, `side_cat/scene_01–02` and `side_memory/scene_01` —
+  these are pure environment (or cat) plates with no old character in them.
+- Superseded files are archived in `archive/scenes-v1/` (not under `assets/`, so
+  they are never packaged).
+- `V.VERSION` was bumped to `cvr-2026-12-02-4`, which also versions the scene
+  URLs, so browsers request the new plates instead of cached ones.
+- `./build.sh` passes: 63 plates packaged (mission 840 px q50, others 1280 px
+  q78), `deploy/public` 8.4 MB of the 10.5 MB budget.
+- Checked locally: a replayed mission scene loads `scene_01` then `scene_02` at
+  `?v=cvr-2026-12-02-4` with an empty console. A contact sheet of all 49
+  generated plates was reviewed for identity and story fit.
+
+Still not verified: the published WebP build of these new plates (not deployed
+since the change), and a hand-played pass through every mission branch.
