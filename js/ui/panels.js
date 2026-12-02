@@ -868,8 +868,9 @@
         <div class="board-req">Ready — ${q.def.rewards.money} coins</div></div>
         <button class="btn btn-small btn-primary">Hand in</button>`;
       row.querySelector('button').addEventListener('click', () => {
-        SAN.quests.turnIn(q.id);
-        P.board();
+        // the completion cinematic needs the board out of the way
+        UI.closePanel('board');
+        setTimeout(() => SAN.quests.turnIn(q.id), 60);
       });
       ready.appendChild(row);
     });
@@ -1431,6 +1432,8 @@
     SAN.ui.refreshHUD();
     SAN.audio.playMusic(SAN.world.area ? SAN.world.area.music : 'village');
     SAN.progression.checkUnlocks();
+    // a completion scene interrupted by quitting is offered again, once
+    if (SAN.scenes && SAN.scenes.offerPending) SAN.scenes.offerPending(900);
   }
 
   /* =========================================================
@@ -1438,8 +1441,8 @@
      ========================================================= */
   P.scenes = function () {
     const list = SAN.scenes ? SAN.scenes.gallery() : [];
-    const el = UI.panel('scenes', 'Cinematic Moments', `
-      <p class="panel-intro">Frames the game has already played for you. Replay any of them; nothing is generated while you play.</p>
+    const el = UI.panel('scenes', 'Scene Journal', `
+      <p class="panel-intro">Every cinematic the game has played for you, newest first. Replay a scene, look at its illustration, or read what was said. Nothing is generated while you play.</p>
       <div class="scene-gallery"></div>`, { wide: true });
     const grid = el.querySelector('.scene-gallery');
     if (!list.length) {
@@ -1447,15 +1450,43 @@
       return;
     }
     list.forEach((entry) => {
-      const card = document.createElement('button');
+      const card = document.createElement('div');
       card.className = 'scene-card';
+      const meta = [];
+      if (entry.location) meta.push(U.esc(entry.location));
+      meta.push('Day ' + entry.day);
+      meta.push('Season ' + (entry.season + 1));
       card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.thumbFor(entry)}')"></div>
         <div class="scene-card-body">
           <div class="scene-card-cat">${U.esc(SAN.data.scenes.CATEGORIES[entry.cat] || entry.cat)}</div>
           <div class="scene-card-title">${U.esc(entry.title)}</div>
-          <div class="scene-card-meta">Day ${entry.day} · Season ${entry.season + 1}</div>
+          ${entry.missionTitle ? `<div class="scene-card-mission">Mission · ${U.esc(entry.missionTitle)}</div>` : ''}
+          <div class="scene-card-meta">${meta.join(' · ')}</div>
+          <div class="scene-card-actions">
+            <button class="btn btn-small" data-a="replay">Replay</button>
+            <button class="btn btn-small" data-a="art">Illustration</button>
+            <button class="btn btn-small" data-a="transcript">Dialogue</button>
+          </div>
         </div>`;
-      card.addEventListener('click', () => {
+      card.querySelector('[data-a="art"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        SAN.scenes.openArt(entry.id);
+      });
+      card.querySelector('[data-a="transcript"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lines = SAN.scenes.transcriptFor(entry.id);
+        const body = lines.length
+          ? '<div class="scene-transcript">' + lines.map((r) => {
+              const narr = !r.who || r.who === 'narrator';
+              return '<div class="st-row' + (narr ? ' narrator' : '') + '">' +
+                (narr ? '' : '<span class="st-who">' + U.esc(r.name || '') + '</span>') + U.esc(r.text) + '</div>';
+            }).join('') + '</div>'
+          : '<div class="empty-note">This scene was watched before transcripts were kept.</div>';
+        const sub = [entry.missionTitle, entry.location].filter(Boolean).map(U.esc).join(' · ');
+        UI.panel('scene-transcript', entry.title, (sub ? '<p class="panel-intro">' + sub + '</p>' : '') + body, { wide: true });
+      });
+      card.querySelector('[data-a="replay"]').addEventListener('click', (e) => {
+        e.stopPropagation();
         UI.closePanel('scenes');
         SAN.scenes.replay(entry.id);
       });

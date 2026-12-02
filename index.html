@@ -2589,6 +2589,21 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .scene-card-cat { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a08a6a; }
 .scene-card-title { font-size: 13px; color: #4a3a2a; font-weight: 600; margin-top: 2px; }
 .scene-card-meta { font-size: 11px; color: #8a7a6a; margin-top: 3px; }
+.scene-card-mission { font-size: 11px; color: #7d6a9a; margin-top: 2px; font-style: italic; }
+.scene-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.scene-card-actions .btn-small { font-size: 11px; padding: 4px 8px; }
+.scene-transcript { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+.st-row { font-size: 13px; line-height: 1.55; color: #4a3a2a; }
+.st-row.narrator { font-style: italic; color: #6a5a4a; }
+.st-who { display: block; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: #a08a6a; margin-bottom: 1px; }
+
+/* one stored illustration, without replaying the scene */
+.cine-lightbox { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; background: rgba(24, 16, 30, .88); padding: 4vh 4vw; }
+.cine-lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 96vw; max-height: 92vh; }
+.cine-lightbox img { max-width: 96vw; max-height: 82vh; border-radius: 10px; box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
+.cine-lightbox figcaption { color: #f3e9d6; font-size: 12px; letter-spacing: .06em; text-align: center; }
+.cine-lightbox-close { position: absolute; top: 18px; right: 22px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(243, 233, 214, .4); background: rgba(24, 16, 30, .5); color: #f3e9d6; font-size: 14px; cursor: pointer; }
+.cine-lightbox-close:hover { background: rgba(243, 233, 214, .16); }
 
 @media (max-width: 760px) {
   .cine-top { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
@@ -7488,6 +7503,695 @@ window.SAN_SCENE_SCRIPTS = {
     ],
   },
 };
+</script>
+<script>
+/* Sanctuary — mission completion scenes.
+   One entry per quest id. A mission scene is a short illustrated sequence that
+   plays after the last objective is validated, before the reward banner. The
+   frames reuse the same shape as window.SAN_SCENE_SCRIPTS:
+     shot   wide | medium | close | ots | side | low
+     light  dawn | day | dusk | night | warm | forest
+     lines  [{ who: 'narrator' | 'player' | npcId, text, choices? }]
+   A mission carries exactly one illustration, declared once as `still`
+   (assets/scenes/missions/<quest>/scene_NN) and placed on frame `stillOn`
+   (default 0, clamped when a variant set is shorter). Every other frame uses
+   the location plate plus that character's own expression portrait.
+   An entry may carry `variants`; the first variant whose flag matches the save
+   is played instead of the base frames, so a choice made earlier in the quest
+   changes what the player sees. Mission scenes never touch gameplay state:
+   rewards and completion already happened when the scene opens. */
+(function () {
+  const M = (window.SAN_MISSION_SCENES = window.SAN_MISSION_SCENES || {});
+
+  /* ---------------- main story ---------------- */
+  M.main_arrive = {
+    mission: 'A Room With A Window',
+    title: 'The First Morning',
+    npc: 'nyssa',
+    location: 'Your Cottage',
+    backdrop: 'cottage_day',
+    summary: 'You look around the cottage you inherited, then walk down to the fountain and tell Nyssa you are staying.',
+    still: 'missions/main_arrive/scene_02',
+    stillOn: 1,
+    frames: [
+      {
+        shot: 'wide', light: 'dawn',
+        lines: [
+          { who: 'narrator', text: 'The cottage is smaller than the letter made it sound, and warmer. Dust turns slowly in the window light.' },
+          { who: 'narrator', text: 'A chair, a desk, a stove that has been waiting a long time to be useful again.' },
+        ],
+      },
+      {
+        shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'Down in the square the fountain is talking to itself. Nyssa is sitting on the rim with her hands folded, as if she had an appointment with you.' },
+          { who: 'nyssa', text: 'You looked around. Properly, I mean. Most people only look at the door and the roof and decide.' },
+          { who: 'player', text: 'The roof needs work.' },
+          { who: 'nyssa', text: 'Good. That means you are staying long enough to notice.' },
+        ],
+      },
+    ],
+  };
+
+  M.main_first_plant = {
+    mission: 'Something Small and Green',
+    title: 'The Garden Wakes Up',
+    npc: 'nyssa',
+    location: 'The Garden',
+    backdrop: 'garden',
+    summary: 'You till the old beds, plant three seeds, water them and harvest the first crop. Nyssa comes to look at the soil on your hands.',
+    still: 'missions/main_first_plant/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The soil is heavier than you expected and cold under the surface. You work in rows because rows feel like a plan.' },
+          { who: 'narrator', text: 'Three small hollows. Three seeds. Water, darkening the earth in a slow ring.' },
+        ],
+      },
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'nyssa', text: 'You have dirt under every nail. I am not going to pretend that is not the best part.' },
+          { who: 'player', text: 'It grew. I did not really believe it would.' },
+          { who: 'nyssa', text: 'It did. Things grow back. Even gardens. Even people, given a bit of weather and someone who keeps showing up.' },
+        ],
+      },
+    ],
+  };
+
+  M.main_journal = {
+    mission: 'A Page Of Your Own',
+    title: 'For Whatever You Cannot Say',
+    npc: 'nyssa',
+    location: 'Your Cottage',
+    backdrop: 'cottage_night',
+    summary: 'You open the journal that was left on your desk and write the first honest page. Nyssa tells you what the forest stones are for.',
+    still: 'missions/main_journal/scene_01',
+    frames: [
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The ribbon marks a page nobody has written on. The pen is where you left it, which is where you found it.' },
+          { who: 'narrator', text: 'You write one sentence. Then another. The room does not react, which is exactly what you needed it to do.' },
+        ],
+      },
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'nyssa', text: 'You wrote it. Good. That page belongs to you now — not to the village, not to whoever left the book.' },
+          { who: 'nyssa', text: 'The stones in the forest will open to you. They hold what people could not carry. You only have to visit one.' },
+        ],
+      },
+    ],
+  };
+
+  M.main_meet = {
+    mission: 'The People Here',
+    title: 'Four Names, One Village',
+    npc: 'nyssa',
+    location: 'Sanctuary Village',
+    backdrop: 'village',
+    summary: 'You introduce yourself to four villagers and come back to the square with their names in your head.',
+    still: 'missions/main_meet/scene_01',
+    frames: [
+      {
+        shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'By afternoon you have said your name so many times it has started to sound like a word in another language.' },
+          { who: 'narrator', text: 'The baker. The keeper of the light. The gardener who does not know where to put his hands. The fisherman who laughs at his own jokes first.' },
+        ],
+      },
+      {
+        shot: 'medium', light: 'dusk',
+        lines: [
+          { who: 'nyssa', text: 'Four names. You are becoming a person of this village.' },
+          { who: 'player', text: 'I will forget at least one by tomorrow.' },
+          { who: 'nyssa', text: 'You will. Then you will use their name anyway and they will pretend not to notice how much it matters. That is how it works here.' },
+        ],
+      },
+    ],
+  };
+
+  /* ---------------- questline: the lighthouse ---------------- */
+  M.lh_1 = {
+    mission: 'The Light That Waits',
+    title: 'Two Shells and a Silent Chime',
+    npc: 'lucien',
+    location: 'The Lighthouse',
+    backdrop: 'lighthouse',
+    summary: 'You bring two spiral shells back from the shore. Lucien restrings the wind chime on his porch and lets it speak again.',
+    still: 'missions/lh_1/scene_02',
+    stillOn: 1,
+    frames: [
+      {
+        shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'The tide has left a line of small things along the shingle. Two spiral shells, whole, the colour of old teeth.' },
+          { who: 'narrator', text: 'The lighthouse is already lit when you climb the path. It is always already lit. That is the whole of Lucien, in one sentence.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'lucien', text: "You brought them. Two whole ones. He turns them over in his palm like they might be worth something." },
+          { who: 'narrator', text: 'He threads them onto the chime with the concentration of a man defusing something. Then he steps back and lets the wind do the rest.' },
+          { who: 'lucien', text: 'There. Four years of silence and it was two shells and ten minutes.' },
+          { who: 'lucien', text: 'Thank you. I am not good at this part, so — thank you, and then we can talk about the weather.' },
+        ],
+      },
+    ],
+  };
+
+  M.lh_2 = {
+    mission: 'Letters Never Sent',
+    title: 'The Drawer',
+    npc: 'lucien',
+    location: 'The Lighthouse',
+    backdrop: 'lighthouse',
+    summary: 'You show Lucien the photograph from the shore. He opens the drawer of unsent letters, and you decide together what to do with them.',
+    still: 'missions/lh_2/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'He does not take the photograph. His hands stay very still at his sides, the way hands do when they are being carefully managed.' },
+          { who: 'lucien', text: 'That is my mother. And me, before. I was eight. I remember the wind that day and nothing else about it.' },
+          { who: 'narrator', text: 'The drawer is shallow and full of envelopes. Four years of letters, all addressed, none sent.' },
+        ],
+      },
+    ],
+    variants: [
+      {
+        flag: 'lh_letter_choice', value: 'read',
+        frames: [
+          {
+            shot: 'close', light: 'warm',
+            lines: [
+              { who: 'narrator', text: 'You read them together, out loud, taking turns. Weather. A recipe for plum cake. An apology that arrives three sentences later than it should.' },
+              { who: 'lucien', text: "She says she is sorry she was not braver. He laughs once, wetly. \"She sounds exactly like me.\"" },
+              { who: 'lucien', text: 'I have been waiting four years for a sentence that was never written. This is not that sentence. But it is something I can hold.' },
+            ],
+          },
+        ],
+      },
+      {
+        flag: 'lh_letter_choice', value: 'sealed',
+        frames: [
+          {
+            shot: 'medium', light: 'night',
+            lines: [
+              { who: 'narrator', text: 'You close the drawer together, gently, the way you close a door on a room someone is sleeping in.' },
+              { who: 'lucien', text: 'Not today. Maybe not ever. I do not have to open a thing to be allowed to move on from it.' },
+              { who: 'lucien', text: 'Thank you for not pushing. People always push. They think it is helping.' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  M.lh_3 = {
+    mission: 'A Light You Keep',
+    title: 'The Lamp Room',
+    npc: 'lucien',
+    location: 'The Lighthouse, Lamp Room',
+    backdrop: 'lighthouse',
+    summary: 'You light the great lamp with Lucien at dusk. The light goes out over the water, and he says the thing he has never said.',
+    still: 'missions/lh_3/scene_02',
+    stillOn: 1,
+    frames: [
+      {
+        shot: 'wide', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'The lamp room is all brass and glass and the sound of the sea trying to get in. Lucien hands you the long lighter without a word.' },
+          { who: 'lucien', text: 'Your turn. If you want. You can hand it back — that is allowed.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The wick catches. The room goes gold, then white, then gold again, and a long path of light unrolls across the water.' },
+          { who: 'lucien', text: 'I have been the one who keeps the light for everyone. I did not think anyone would ever keep one for me.' },
+          { who: 'lucien', text: 'You do not have to promise anything. I am trying to learn that people can be here without promising.' },
+        ],
+      },
+    ],
+    variants: [
+      {
+        flag: 'lh_lamp_choice', value: 'here',
+        frames: [
+          { shot: 'close', light: 'warm', lines: [
+            { who: 'narrator', text: 'The wick catches. Gold, white, gold. The sea takes the light and carries it out past the point.' },
+            { who: 'player', text: 'I am here.' },
+            { who: 'narrator', text: 'He nods, once, and looks out at the water instead of at you, which is how you know it landed.' },
+            { who: 'lucien', text: 'That is enough. That is actually enough.' },
+          ] },
+        ],
+      },
+      {
+        flag: 'lh_lamp_choice', value: 'honest',
+        frames: [
+          { shot: 'close', light: 'warm', lines: [
+            { who: 'narrator', text: 'The wick catches. Gold, white, gold. Below, the village windows answer one by one.' },
+            { who: 'player', text: 'I do not know how long I can stay.' },
+            { who: 'lucien', text: "That is the most honest thing anyone has said to me in years. He smiles. \"I can work with honest.\"" },
+          ] },
+        ],
+      },
+    ],
+  };
+
+  /* ---------------- questline: the greenhouse ---------------- */
+  M.gh_1 = {
+    mission: 'The Door Left Open',
+    title: 'The Pile of Weeds',
+    npc: 'elowen',
+    location: 'The Shared Greenhouse',
+    backdrop: 'greenhouse',
+    summary: 'Elowen insists he is nearly done. You find a way to help without taking the work out of his hands.',
+    still: 'missions/gh_1/scene_02',
+    frames: [
+      {
+        shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The greenhouse is hot and green and full of things breathing. Elowen is on his knees in the middle of it, surrounded by a heap of pulled weeds.' },
+          { who: 'elowen', text: 'I am nearly done. It is fine. You do not have to — I have it.' },
+          { who: 'narrator', text: 'His hands are shaking slightly. The heap is not nearly done. Neither of you says so.' },
+        ],
+      },
+    ],
+    variants: [
+      {
+        flag: 'gh_help_choice', value: 'stay',
+        frames: [
+          { shot: 'medium', light: 'day', lines: [
+            { who: 'narrator', text: 'You kneel down and start pulling weeds beside him. Neither of you speaks for ten minutes. It is not uncomfortable.' },
+            { who: 'elowen', text: "...This is okay,\" he says, as if checking the words for holes. \"This is okay.\"" },
+            { who: 'elowen', text: 'Thank you. I hated that. I might do it again.' },
+          ] },
+        ],
+      },
+      {
+        flag: 'gh_help_choice', value: 'space',
+        frames: [
+          { shot: 'medium', light: 'day', lines: [
+            { who: 'narrator', text: 'You stack the soft fibre by the door where he can reach it, then step back out into the cool of the yard.' },
+            { who: 'elowen', text: 'He looks at the stack. Then at you. "...That is the right amount of help," he says. "How did you know?"' },
+            { who: 'elowen', text: 'People usually take the trowel out of my hand and then act surprised when I do not thank them.' },
+          ] },
+        ],
+      },
+    ],
+  };
+
+  M.gh_2 = {
+    mission: 'Two Pairs Of Hands',
+    title: 'Planting the Beds',
+    npc: 'elowen',
+    location: 'The Shared Greenhouse',
+    backdrop: 'greenhouse',
+    summary: 'You plant and water the shared beds together. Elowen says the sentence he practised, and means it.',
+    still: 'missions/gh_2/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'Two pairs of hands make the work strange and quick. He digs, you plant, he waters what you planted, and neither of you says who is in charge.' },
+          { who: 'elowen', text: 'I practised asking you. In the shed. Out loud. I want you to know the effort was not casual.' },
+          { who: 'player', text: 'It did not sound practised.' },
+          { who: 'elowen', text: 'Good. It felt like asking for a kidney.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The last bed is watered. The light through the glass turns everything the colour of weak tea.' },
+          { who: 'elowen', text: 'I keep waiting for you to be annoyed with me. You keep not being.' },
+          { who: 'narrator', text: 'He says it plainly, without apologising for it, which is new.' },
+        ],
+      },
+    ],
+  };
+
+  M.gh_3 = {
+    mission: 'What We Grew',
+    title: 'The Starflower',
+    npc: 'elowen',
+    location: 'The Shared Greenhouse',
+    backdrop: 'greenhouse',
+    summary: 'The first starflower opens in the shared greenhouse. Elowen sits with you among the flowers and admits he is proud.',
+    still: 'missions/gh_3/scene_01',
+    frames: [
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'It opens over the course of an afternoon, which is impatient for a flower and an eternity for a person watching one.' },
+          { who: 'elowen', text: 'The starflower. I did not think it would take. I have been waiting for it to be a mistake.' },
+          { who: 'narrator', text: 'It keeps just being a flower.' },
+        ],
+      },
+      {
+        shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'You sit on the bench among the beds. His sleeve is muddy at the cuff. He does not seem to notice.' },
+          { who: 'elowen', text: 'I grew this. We grew this. I do not know which one to be proud of.' },
+          { who: 'player', text: 'Both, I think.' },
+          { who: 'elowen', text: 'I am told you are allowed to have both. I am choosing to believe it.' },
+        ],
+      },
+    ],
+  };
+
+  /* ---------------- questline: the windmill ---------------- */
+  M.wm_1 = {
+    mission: 'The Loop',
+    title: 'A Smaller Story',
+    npc: 'rowan',
+    location: 'The Windmill Yard',
+    backdrop: 'windmill',
+    summary: 'You sit with Rowan on the mill steps and help him reframe one thought. Which thought you choose decides what he carries away.',
+    still: 'missions/wm_1/scene_02',
+    frames: [
+      {
+        shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'Rowan is on the mill steps with his elbows on his knees, watching the sails turn as if they were a conversation he keeps losing.' },
+          { who: 'rowan', text: 'They invited me to the tea gathering. I have decided it is out of pity. I have a whole case built for this.' },
+          { who: 'rowan', text: 'Say something. Anything. I will be reasonable about it. Probably.' },
+        ],
+      },
+    ],
+    variants: [
+      {
+        flag: 'reframe_choice', value: 'kind',
+        frames: [
+          { shot: 'close', light: 'warm', lines: [
+            { who: 'player', text: 'Or maybe they just like you.' },
+            { who: 'narrator', text: 'He blinks. The sails turn twice before he says anything.' },
+            { who: 'rowan', text: '...Huh. That is a much smaller story than the one I built.' },
+            { who: 'rowan', text: 'The fog version is always bigger. That is how you know it is fog. I am going to write that on the mill wall.' },
+          ] },
+        ],
+      },
+      {
+        flag: 'reframe_choice', value: 'dismiss',
+        frames: [
+          { shot: 'close', light: 'day', lines: [
+            { who: 'player', text: 'You are overthinking it.' },
+            { who: 'rowan', text: "I know. That is the problem. He rubs his eyes. \"Gently, though. Gently is better.\"" },
+            { who: 'rowan', text: 'But you stayed. That helps more than being right.' },
+          ] },
+        ],
+      },
+      {
+        flag: 'reframe_choice', value: 'skip',
+        frames: [
+          { shot: 'wide', light: 'dusk', lines: [
+            { who: 'player', text: 'We do not have to talk about it.' },
+            { who: 'rowan', text: "Thank you. He sags with relief. \"I can be quiet with someone. I forgot that was allowed.\"" },
+            { who: 'narrator', text: 'You sit on the mill steps and watch the sails turn. It is enough, and neither of you has to name it.' },
+          ] },
+        ],
+      },
+    ],
+  };
+
+  M.wm_2 = {
+    mission: 'A Smaller Story',
+    title: 'Eleven Pages of Fog',
+    npc: 'rowan',
+    location: 'The Windmill',
+    backdrop: 'windmill',
+    summary: 'You gather Rowan\'s scattered notes and lay them out on the mill table. He puts them in a drawer and opens a window.',
+    still: 'missions/wm_2/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'You lay the pages out on the mill table in the order you found them, which is not an order at all.' },
+          { who: 'narrator', text: 'Eleven pages of "it is fine, probably." One of them has a small drawing of a cloud with a face.' },
+          { who: 'rowan', text: "\"That is a lot of fog,\" he says. \"But it is just fog. It is not a verdict.\"" },
+        ],
+      },
+      {
+        shot: 'wide', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'He puts them in the drawer, closes it, and opens the window. The sails creak. The room smells of wheat and dust and outside.' },
+          { who: 'rowan', text: 'You did not read them. I know you did not. I keep checking and you keep having not read them.' },
+          { who: 'player', text: 'They are yours.' },
+          { who: 'rowan', text: 'Yes. That is — yes. Thank you for understanding the shape of that.' },
+        ],
+      },
+    ],
+  };
+
+  M.wm_3 = {
+    mission: 'The Quiet After',
+    title: 'An Evening Without Fixing',
+    npc: 'rowan',
+    location: 'The Windmill, Evening',
+    backdrop: 'windmill',
+    summary: 'You go to the windmill at dusk. Rowan has made tea, and nobody analyses anything.',
+    still: 'missions/wm_3/scene_01',
+    frames: [
+      {
+        shot: 'wide', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'Evening at the windmill. The sails turn slowly. Rowan is sitting on the step with two cups of tea he did not mention making.' },
+          { who: 'rowan', text: 'I have not analysed anything for an hour. It is very loud in a completely different way.' },
+          { who: 'rowan', text: 'I keep almost saying something self-critical. Can we just — not? For a bit?' },
+        ],
+      },
+      {
+        shot: 'close', light: 'night',
+        lines: [
+          { who: 'narrator', text: 'You sit. The wind moves through the wheat. Somewhere behind the mill a cat is being extremely judgmental about a beetle.' },
+          { who: 'rowan', text: 'This is the quiet I have been trying to reach for years. Turns out it is not a place. It is a permission.' },
+          { who: 'narrator', text: 'Neither of you says anything for a long time. It is the good kind of long time.' },
+        ],
+      },
+    ],
+  };
+
+  /* ---------------- side quests ---------------- */
+  M.side_mira = {
+    mission: 'Bread For The Baker',
+    title: 'Five Minutes, With A Witness',
+    npc: 'mira',
+    location: "Mira's Bakery",
+    backdrop: 'bakery',
+    summary: 'You bring Mira something she did not bake herself. She sits down in her own shop for the first time all day.',
+    still: 'missions/side_mira/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The bakery is loud with itself: the oven ticking, the trays settling, flour hanging in the light like weather.' },
+          { who: 'mira', text: "You brought me something. And it is not bread. She holds it like it might dissolve." },
+          { who: 'mira', text: 'I am going to sit down. For five minutes. In front of a witness.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'She sits. She takes one bite and closes her eyes, and the whole shop seems to wait for her verdict.' },
+          { who: 'mira', text: 'Oh, that is good. That is very good. Do not tell anyone I said that about someone else\'s baking.' },
+          { who: 'player', text: 'Your secret is safe with the entire village.' },
+          { who: 'mira', text: 'You are terrible. Stay for a cup of tea.' },
+        ],
+      },
+    ],
+  };
+
+  M.side_finn = {
+    mission: 'The Star Hook',
+    title: 'What the Sea Gave Back',
+    npc: 'finn',
+    location: 'The Pier',
+    backdrop: 'beach_sunset',
+    summary: 'You find Finn\'s grandfather\'s star-shaped hook on the pier. He holds the last of his grandfather that he actually used.',
+    still: 'missions/side_finn/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'dusk',
+        lines: [
+          { who: 'narrator', text: 'It was caught between two planks at the end of the pier, glinting like it had been waiting to be noticed.' },
+          { who: 'finn', text: "My grandfather's hook. Finn is quiet for a long moment. \"I told everyone it was not important.\"" },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'finn', text: "You know what he used to say? The sea gives you what it gives you. He smiles. \"It gave me this back.\"" },
+          { who: 'player', text: 'It was under the fourth plank.' },
+          { who: 'finn', text: 'Of course it was. He always stood on the fourth plank. I am going to have to stop saying I do not care about things.' },
+        ],
+      },
+    ],
+  };
+
+  M.side_aria = {
+    mission: 'Margins',
+    title: 'Filed Under Things Worth Keeping',
+    npc: 'aria',
+    location: 'The Library',
+    backdrop: 'library',
+    summary: 'You give Aria two pages of your journal for the village ledger. She files them without reading them, mostly.',
+    still: 'missions/side_aria/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The library smells of old paper and the small heat of a lamp left on. Aria clears a space on the desk as if it were a ceremony.' },
+          { who: 'aria', text: 'Two pages. I am filing them under "things that arrived and were worth keeping".' },
+          { who: 'narrator', text: 'She slides them into the ledger without reading them. Her hands are very careful.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'aria', text: 'I did not read them. I wanted to. I did not. I would like it noted that I am a professional.' },
+          { who: 'player', text: 'Noted.' },
+          { who: 'aria', text: 'The ledger has births, storms and the price of onions. Now it has you. Onions have been the same price for nine years; you are the more interesting entry.' },
+        ],
+      },
+    ],
+  };
+
+  M.side_celeste = {
+    mission: 'A Language Of Flowers',
+    title: 'Lavender, Bluebell, Marigold',
+    npc: 'celeste',
+    location: 'The Flower Shop',
+    backdrop: 'flower',
+    summary: 'Celeste arranges your three flowers into a bouquet for the lighthouse and refuses to say who it is for.',
+    still: 'missions/side_celeste/scene_01',
+    frames: [
+      {
+        shot: 'close', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'She arranges them without a word: lavender for steadiness, bluebell for constancy, marigold for warmth.' },
+          { who: 'narrator', text: 'The bouquet comes out slightly asymmetrical and very alive, which is the best possible result.' },
+          { who: 'celeste', text: "\"He will know,\" she says. \"But he will not have to say it. That is the whole art.\"" },
+        ],
+      },
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'player', text: 'You could just tell him.' },
+          { who: 'celeste', text: "I could. I have had years to do that. She trims a stem. \"Flowers do not require you to explain yourself. That is their whole value.\"" },
+          { who: 'celeste', text: 'Take them up at dusk. Put them where the lamp light will find them. Then come back and tell me what he did not say.' },
+        ],
+      },
+    ],
+  };
+
+  M.side_theo = {
+    mission: 'A Fair Trade',
+    title: 'Three Notes, Then Silence',
+    npc: 'theo',
+    location: 'The Tea Shop',
+    backdrop: 'teashop',
+    summary: 'You show Theo the broken music box. He recognises it, and decides what to do with the thing he sold years ago.',
+    still: 'missions/side_theo/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'Theo turns the music box over three times. Three notes, then silence, then a brave attempt at starting again.' },
+          { who: 'narrator', text: 'His face does something complicated and then settles into being a merchant\'s face again, badly.' },
+          { who: 'theo', text: 'This was mine. A long time ago. I sold it in a town I have been trying to forget.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'theo', text: 'Keep it. Or throw it in the sea. Either is a decision. That is the important part.' },
+          { who: 'player', text: 'You could keep it.' },
+          { who: 'theo', text: "I could. He closes the lid gently. \"No. Some things you carry by putting them down properly. Take it. Play it badly. It was always meant to be played badly.\"" },
+        ],
+      },
+    ],
+  };
+
+  M.side_cat = {
+    mission: 'A Small Warm Thing',
+    title: 'A Very Good Bed',
+    npc: null,
+    location: 'Your Cottage',
+    backdrop: 'cottage_day',
+    summary: 'You build a cat bed and put it in the sunbeam. Your cat investigates it with deep suspicion, then claims it.',
+    still: 'missions/side_cat/scene_01',
+    frames: [
+      {
+        shot: 'medium', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'You set the bed down in the square of afternoon light. Your cat watches from the windowsill with the expression of an inspector.' },
+          { who: 'narrator', text: 'It investigates with deep suspicion. It circles once. Twice. It lies down and is asleep in four seconds.' },
+        ],
+      },
+      {
+        shot: 'close', light: 'warm',
+        lines: [
+          { who: 'narrator', text: 'The cottage is quiet. The sunbeam moves slowly across the floor and the cat moves with it, in its sleep, without waking.' },
+          { who: 'narrator', text: 'You sit down on the floor beside the bed. It is not an urgent thing, this. It is just a small warm thing, in a room, with you in it.' },
+        ],
+      },
+    ],
+  };
+
+  M.side_memory = {
+    mission: 'A Garden In Stone',
+    title: 'The Stones That Hold',
+    npc: 'nyssa',
+    location: 'The Memory Forest',
+    backdrop: 'forest',
+    summary: 'You care for three memory stones. Nyssa finds you on the path and tells you that visiting counts.',
+    still: 'missions/side_memory/scene_01',
+    frames: [
+      {
+        shot: 'wide', light: 'forest',
+        lines: [
+          { who: 'narrator', text: 'Three stones, ringed by smaller stones, in a clearing that keeps its own kind of quiet.' },
+          { who: 'narrator', text: 'You water one. You set flowers at the second. At the third you simply sit, which turns out to be the hardest of the three.' },
+        ],
+      },
+      {
+        shot: 'medium', light: 'forest',
+        lines: [
+          { who: 'nyssa', text: 'You watered a stone. It sounds foolish. It is not.' },
+          { who: 'nyssa', text: 'Some things only need to be visited. You have visited.' },
+          { who: 'player', text: 'I did not fix anything.' },
+          { who: 'nyssa', text: 'No. You carried it company. That is a different verb, and it is the one that works.' },
+        ],
+      },
+    ],
+  };
+
+  /* ---------------- shared fallback: daily board deliveries ----------------
+     Board quests are generated at runtime from D.boardQuests, so they share one
+     scene that reads the real objective text instead of inventing a story. */
+  M.__board = {
+    mission: 'Village Board Delivery',
+    title: 'Delivered',
+    cat: 'daily',
+    npc: null,
+    location: 'The Village Bulletin Board',
+    backdrop: 'village',
+    summary: 'You deliver what the board asked for and pin the receipt back where it belongs.',
+    frames: [
+      {
+        shot: 'wide', light: 'day',
+        lines: [
+          { who: 'narrator', text: 'The board is crowded with paper: requests, notices, one drawing of a cat that has been there for months.' },
+          { who: 'narrator', text: 'You pin the delivery slip where the request used to be. Somewhere behind you, a door opens and someone says your name.' },
+          { who: 'narrator', text: 'By the time you turn around, the basket on the step is already lighter. Sanctuary does not make a ceremony of being helped.' },
+        ],
+      },
+    ],
+  };
+})();
 </script>
 <script>
 /* Sanctuary — cinematic scene catalog.
@@ -12986,7 +13690,7 @@ window.SAN_SCENE_SCRIPTS = {
       },
       friendship: {},
       romance: {},
-      scenes: { seen: {}, log: [] },
+      scenes: { seen: {}, log: [], played: {}, pending: null },
       psychology: {},
       lore: { unlocked: {}, seen: {}, flags: {}, offers: {} },
       city: { day: 0, seen: {}, cooldowns: {}, eventsToday: 0, lastMinute: -999, bonds: {}, witnessed: [] },
@@ -13092,7 +13796,9 @@ window.SAN_SCENE_SCRIPTS = {
     merged.discovered = Object.assign({ home: true }, snap.discovered || {});
     merged.friendship = Object.assign({}, base.friendship, snap.friendship || {});
     merged.romance = Object.assign({}, base.romance, snap.romance || {});
-    merged.scenes = Object.assign({ seen: {}, log: [] }, snap.scenes || {});
+    merged.scenes = Object.assign({ seen: {}, log: [], played: {}, pending: null }, snap.scenes || {});
+    if (!merged.scenes.played) merged.scenes.played = {};
+    if (merged.scenes.pending === undefined) merged.scenes.pending = null;
     merged.journal = snap.journal || [];
     merged.memories = snap.memories || [];
     merged.achievements = snap.achievements || {};
@@ -15071,6 +15777,7 @@ window.SAN_SCENE_SCRIPTS = {
 
   let layer = null;
   let closeCb = null;
+  let pendingTimer = null;
   let pb = null;              // playback session
   let artA = null;
   let artB = null;
@@ -15079,12 +15786,81 @@ window.SAN_SCENE_SCRIPTS = {
 
   const scriptBook = () => (typeof window !== 'undefined' && window.SAN_SCENE_SCRIPTS) || {};
 
+  /* mission scenes live in their own registry: one entry per quest id, plus a
+     shared template for the generated daily board quests */
+  const missionBook = () => (typeof window !== 'undefined' && window.SAN_MISSION_SCENES) || {};
+
+  const MISSION_PREFIX = 'mission-';
+
+  function questIdOf(id) {
+    if (!id) return null;
+    if (id.indexOf(MISSION_PREFIX) === 0) return id.slice(MISSION_PREFIX.length);
+    return null;
+  }
+
+  function missionFor(questId) {
+    if (!questId) return null;
+    const book = missionBook();
+    if (book[questId]) return book[questId];
+    if (questId.indexOf('board_') === 0 && book.__board) return book.__board;
+    return null;
+  }
+
+  function missionDef(id) { return missionFor(questIdOf(id)); }
+
+  /* a mission scene changes shape with the choices made earlier in the quest:
+     the first variant whose flag matches the save wins, else the base frames */
+  function missionFrames(def) {
+    if (!def) return [];
+    const s = S();
+    const flags = (s && s.flags) || {};
+    const variants = def.variants || [];
+    let frames = def.frames || [];
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      if (!v || !v.frames) continue;
+      const got = flags[v.flag];
+      const want = v.value;
+      const ok = Array.isArray(want) ? want.indexOf(got) >= 0 : got === want;
+      if (ok) { frames = v.frames; break; }
+    }
+    if (!frames.length) return frames;
+    /* one illustration per mission, declared once as `still` and placed on the
+       frame that carries the moment. Variant frame sets are shorter than the
+       base set, so the index is clamped rather than skipped. Other frames stay
+       illustration-free and render as plate plus portrait card. */
+    if (def.still) {
+      const at = Math.min(Math.max(0, def.stillOn || 0), frames.length - 1);
+      frames = frames.map(function (f, i) {
+        return i === at ? Object.assign({}, f, { art: def.still }) : f;
+      });
+    }
+    return frames;
+  }
+
+  function missionScript(spec) {
+    const d = missionDef(spec.id);
+    if (!d) return null;
+    const frames = missionFrames(d);
+    if (!frames.length) return null;
+    return {
+      id: spec.id,
+      mission: questIdOf(spec.id),
+      cat: spec.cat || d.cat || 'npc-stories',
+      title: d.title || spec.title,
+      location: d.location || spec.location || '',
+      frames: frames,
+    };
+  }
+
   function state() {
     const s = S();
     if (!s) return null;
     if (!s.scenes) s.scenes = { seen: {}, log: [] };
     if (!s.scenes.seen) s.scenes.seen = {};
     if (!s.scenes.log) s.scenes.log = [];
+    if (!s.scenes.played) s.scenes.played = {};
+    if (s.scenes.pending === undefined) s.scenes.pending = null;
     return s.scenes;
   }
 
@@ -15115,25 +15891,6 @@ window.SAN_SCENE_SCRIPTS = {
     return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
   };
 
-  /* ---------------- official cast artwork (fallback + profiles) ---------------- */
-  function playerArt() {
-    if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
-    return '';
-  }
-  function npcIsBust(id, npc) {
-    if (npc && npc.fullBodyMissing) return true;
-    const visual = SAN.visual && SAN.visual.get ? SAN.visual.get(id) : null;
-    return !!(visual && visual.bustOnly);
-  }
-  function npcArt(id) {
-    if (SAN.render && SAN.render.npcFullBodySrc) return SAN.render.npcFullBodySrc(id);
-    return '';
-  }
-  function catArt() {
-    const ext = SAN.render.assetExt ? SAN.render.assetExt() : 'png';
-    return 'assets/companions/mochi/poses/idle.' + ext;
-  }
-
   /* ---------------- building a scene from game context ---------------- */
   SM.build = function (opts) {
     const o = opts || {};
@@ -15148,19 +15905,19 @@ window.SAN_SCENE_SCRIPTS = {
     const backdrop = o.backdrop || D().backdropFor(area, minutes, weather, null);
     const id = o.id || D().sceneId(cat.replace(/-/g, ''), npcId, o.key || cat);
     const npc = npcId && SAN.data.npcs[npcId] ? SAN.data.npcs[npcId] : null;
-    const cast = [];
-    if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
-    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
-    if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
     const spec = {
       id,
       cat,
       key: o.key || cat,
       title: o.title || frame.title || D().CATEGORIES[cat] || 'A Moment',
       caption: o.caption || frame.frame || '',
+      mission: o.mission || null,
+      missionTitle: o.missionTitle || '',
+      summary: o.summary || '',
       backdrop,
       tint,
-      actors: cast,
+      // the only cast data a scene reads: which portrait mood the fallback card uses
+      npcMood: npc ? (o.npcMood || 'gentle') : null,
       illustrated: (D().ILLUSTRATED || {})[id] || null,
       location: (D().BACKDROPS[backdrop] || {}).name || '',
       npc: npcId,
@@ -15181,6 +15938,7 @@ window.SAN_SCENE_SCRIPTS = {
   /* ---------------- script lookup ---------------- */
   function scriptFor(spec) {
     if (!spec) return null;
+    if (questIdOf(spec.id)) return missionScript(spec);
     const book = scriptBook();
     if (book[spec.id]) return book[spec.id];
     const legacy = (D().ILLUSTRATED || {})[spec.id];
@@ -15224,6 +15982,7 @@ window.SAN_SCENE_SCRIPTS = {
   /* ---------------- public triggers ---------------- */
   SM.activity = function (npcId, actId) {
     const frame = D().ACTIVITY_FRAMES[actId] || { cat: 'daily', title: 'Together', frame: '' };
+    const npc = SAN.data.npcs[npcId] || {};
     let caption = frame.frame;
     if (SAN.romance) {
       const line = SAN.romance.npcLine(npcId, actId);
@@ -15248,7 +16007,6 @@ window.SAN_SCENE_SCRIPTS = {
     return SM.build({
       cat: frame.cat, title: frame.title, caption, npc: npcId, key: kind,
       npcMood: kind === 'story' ? 'serious' : kind === 'anniversary' ? 'happy' : 'gentle',
-      noPlayer: kind === 'night',
     });
   };
 
@@ -15262,7 +16020,7 @@ window.SAN_SCENE_SCRIPTS = {
     const o = opts || {};
     return SM.build({
       cat: frame.cat, title: o.title || frame.title, caption: o.caption || frame.frame,
-      key: 'daily-' + key, npc: o.npc || null, noPlayer: !!o.noPlayer, withCat: !!o.mochi, tint: o.tint,
+      key: 'daily-' + key, npc: o.npc || null, tint: o.tint,
     });
   };
 
@@ -15378,9 +16136,8 @@ window.SAN_SCENE_SCRIPTS = {
     if (back.complete && back.naturalWidth) swap();
   }
 
-  function npcMood(id) {
-    const a = (pb.spec.actors || []).filter((x) => x.who === id)[0];
-    return a && a.mood ? a.mood : 'neutral';
+  function sceneMood() {
+    return (pb.spec && pb.spec.npcMood) || 'gentle';
   }
 
   /* A scene with no illustration still has to look composed: the location plate
@@ -15391,7 +16148,7 @@ window.SAN_SCENE_SCRIPTS = {
     const id = pb.spec.npc;
     if (!id || !SAN.data.npcs[id]) return;
     const npc = SAN.data.npcs[id];
-    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', npcMood(id)) : '';
+    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', sceneMood()) : '';
     if (!src) return;
     const fig = document.createElement('figure');
     fig.className = 'cine-portrait';
@@ -15540,6 +16297,9 @@ window.SAN_SCENE_SCRIPTS = {
 
   function advance() {
     if (!pb || !SM.active) return;
+    // clicks during a shot change are dropped: a second transition started
+    // mid-fade would step past the last frame into an empty one
+    if (pb.fading) return;
     // a manual click always cancels the pending Auto step, so the two can never
     // both advance and skip a line
     clearAuto();
@@ -15562,6 +16322,7 @@ window.SAN_SCENE_SCRIPTS = {
     clearAuto();
     const session = pb;
     if (pb.fi + 1 < pb.frames.length) {
+      pb.fading = true;
       const curtain = layer.querySelector('#cine-curtain');
       curtain.classList.add('on');
       setTimeout(function () {
@@ -15571,6 +16332,7 @@ window.SAN_SCENE_SCRIPTS = {
         applyFrame();
         setTimeout(function () {
           if (pb !== session) return;
+          pb.fading = false;
           curtain.classList.remove('on');
           advance();
         }, 120);
@@ -15658,6 +16420,7 @@ window.SAN_SCENE_SCRIPTS = {
       autoTimer: null,
       lineSeq: 0,
       auto: false,
+      fading: false,
       shown: [],
       choiceMade: false,
       replay: !!replay,
@@ -15672,7 +16435,8 @@ window.SAN_SCENE_SCRIPTS = {
     void el.offsetWidth;          // restart the fade even in a throttled window
     el.classList.add('open');
     SM.active = true;
-    if (!replay) logScene(spec, script);
+    if (!replay) pb.logRef = logScene(spec, script);
+    else pb.logRef = SM.history().find(function (e) { return e.id === spec.id; }) || null;
     advance();
     const session = pb;
     setTimeout(function () { if (pb === session) SM.preload(spec); }, 600);
@@ -15681,21 +16445,44 @@ window.SAN_SCENE_SCRIPTS = {
 
   function logScene(spec, script) {
     const st = state();
-    if (!st) return;
+    if (!st) return null;
     st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
-    st.log.push({
+    const entry = {
       id: spec.id,
       cat: spec.cat,
-      title: spec.title,
+      title: (script && script.title) || spec.title,
       caption: spec.caption,
       backdrop: spec.backdrop,
       npc: spec.npc,
+      location: spec.location || (script && script.location) || '',
+      mission: spec.mission || (script && script.mission) || null,
+      missionTitle: spec.missionTitle || '',
+      summary: spec.summary || spec.caption || '',
       day: spec.day,
       season: spec.season,
       year: spec.year,
       frames: script && script.frames ? script.frames.length : 1,
-    });
+      transcript: [],
+      watched: false,
+    };
+    st.log.push(entry);
     if (st.log.length > 120) st.log.shift();
+    return entry;
+  }
+
+  /* the transcript is captured as it is actually read, including any line the
+     player skipped past; an interrupted scene keeps what was shown */
+  function finalizeSession(session) {
+    if (!session || !session.logRef) return;
+    const entry = session.logRef;
+    const rows = (session.shown || []).map(function (r) {
+      return { who: r.who || 'narrator', name: speakerName(r.who), text: r.text };
+    });
+    // a replay that is closed early must not shorten the transcript the first
+    // viewing saved; watching further can still extend it
+    if (session.replay && (entry.transcript || []).length > rows.length) return;
+    entry.transcript = rows;
+    entry.watched = true;
   }
 
   SM.render = function (spec, replay) { start(spec, replay); };
@@ -15705,6 +16492,119 @@ window.SAN_SCENE_SCRIPTS = {
     SM.current = spec;
     closeCb = cb || null;
     start(spec, false);
+    return true;
+  };
+
+  /* ---------------- mission completion scenes ----------------
+     A quest passes its id here once its last objective has been validated and
+     its rewards are already applied. The scene is played exactly once; a scene
+     that was interrupted stays pending so the player can resume it later. */
+  SM.hasMission = function (questId) { return !!missionFor(questId); };
+
+  function missionSpec(questId) {
+    const def = missionFor(questId);
+    if (!def) return null;
+    return SM.build({
+      id: MISSION_PREFIX + questId,
+      cat: def.cat || 'npc-stories',
+      title: def.title || def.mission || 'A Moment',
+      caption: def.summary || '',
+      npc: def.npc || null,
+      backdrop: def.backdrop || undefined,
+      mission: questId,
+      missionTitle: def.mission || '',
+      summary: def.summary || '',
+      npcMood: def.mood || 'gentle',
+    });
+  }
+
+  function markPending(questId) {
+    const st = state();
+    if (!st) return;
+    st.pending = { quest: questId, day: S() ? S().time.day : 1, at: Date.now() };
+  }
+
+  function clearPending(questId) {
+    const st = state();
+    if (!st || !st.pending) return;
+    if (questId && st.pending.quest !== questId) return;
+    st.pending = null;
+  }
+
+  /* one closing path for a mission, whether its scene was watched now or was
+     finished later from a save: mark it played, report it, open the next
+     chapter and persist. Running it twice is harmless. */
+  function finishMission(questId) {
+    clearPending(questId);
+    const st = state();
+    if (st) {
+      if (!st.played) st.played = {};
+      st.played[questId] = S() ? (S().time.season * 28 + S().time.day) : 1;
+    }
+    if (SAN.quests && SAN.quests.onMissionSeen) SAN.quests.onMissionSeen(questId);
+    if (SAN.quests && SAN.quests.startNext) SAN.quests.startNext(questId);
+    if (SAN.save && SAN.save.autosave) SAN.save.autosave(true);
+  }
+
+  SM.completeMission = function (questId) {
+    const st = state();
+    if (!missionFor(questId) || (st && st.played && st.played[questId])) return false;
+    markPending(questId);
+    // the pending marker must survive closing the game mid-scene; rewards were
+    // already applied by the caller, so nothing is lost if the player leaves
+    if (SAN.save && SAN.save.autosave) SAN.save.autosave(true);
+    return SM.showMission(questId, function () { finishMission(questId); });
+  };
+
+  /* an interrupted scene is offered once after a save loads; a second offer
+     replaces the pending timer instead of stacking another dialogue */
+  SM.offerPending = function (delay) {
+    const st = state();
+    if (!st || !st.pending) return false;
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(function () {
+      pendingTimer = null;
+      SM.resumePending();
+    }, delay == null ? 900 : delay);
+    return true;
+  };
+
+  SM.resumePending = function () {
+    const st = state();
+    if (!st || !st.pending || SM.active || (SAN.ui && SAN.ui.dialogueState)) return false;
+    const questId = st.pending.quest;
+    const def = missionFor(questId);
+    if (!def) { st.pending = null; return false; }
+    SAN.ui.dialogue({
+      pages: [{ speaker: 'narrator', text: 'A moment is still waiting for you: ' + (def.title || def.mission) + '. You can watch it now, or find it in your Scene Journal later.' }],
+      choices: [
+        {
+          label: 'Watch it now',
+          cb: function () {
+            // the interrupted viewing already has a journal entry; replaying
+            // into it finishes that entry instead of logging a duplicate
+            SM.replayMission(questId, function () { finishMission(questId); });
+          },
+        },
+        { label: 'Later', cb: function () { SAN.ui.toast('It will be in your Scene Journal.', 'info'); } },
+      ],
+    });
+    return true;
+  };
+
+  SM.showMission = function (questId, cb) {
+    const spec = missionSpec(questId);
+    if (!spec) { if (cb) cb(); return false; }
+    return SM.show(spec, cb);
+  };
+
+  /* replaying into the existing journal entry instead of logging a new one */
+  SM.replayMission = function (questId, cb) {
+    const spec = missionSpec(questId);
+    if (!spec) return false;
+    closeCb = cb || null;
+    SM.current = spec;
+    start(spec, true);
     return true;
   };
 
@@ -15718,6 +16618,7 @@ window.SAN_SCENE_SCRIPTS = {
     const closing = pb;
     clearTyping();
     clearAuto();
+    finalizeSession(closing);
     SM.active = false;
     layer.classList.remove('open');
     const cb = closeCb;
@@ -15763,10 +16664,40 @@ window.SAN_SCENE_SCRIPTS = {
     });
   };
 
-  /* rebuild a logged scene for replay, using current art and the saved context */
+  /* the saved transcript of one scene, for the Scene Journal */
+  SM.transcriptFor = function (id) {
+    const entry = SM.history().find((e) => e.id === id);
+    return entry ? (entry.transcript || []) : [];
+  };
+
+  /* show one stored illustration full size, without replaying the scene */
+  SM.openArt = function (id) {
+    const entry = SM.history().find((e) => e.id === id);
+    if (!entry) return false;
+    const box = document.createElement('div');
+    box.className = 'cine-lightbox';
+    box.innerHTML = '<button class="cine-lightbox-close" aria-label="Close">✕</button>' +
+      '<figure><img alt="" draggable="false"><figcaption></figcaption></figure>';
+    const img = box.querySelector('img');
+    img.src = SM.thumbFor(entry);
+    img.alt = entry.title || '';
+    box.querySelector('figcaption').textContent = (entry.title || '') + (entry.location ? ' · ' + entry.location : '');
+    box.addEventListener('click', function (e) {
+      if (e.target === box || e.target.closest('.cine-lightbox-close')) box.remove();
+    });
+    document.body.appendChild(box);
+    return true;
+  };
+
+  /* rebuild a logged scene for replay, using current art and the saved context.
+     A replay reuses its journal entry instead of logging the scene a second
+     time, so the journal cannot fill up with duplicates of the same moment. */
   SM.replay = function (id) {
     const entry = SM.history().find((e) => e.id === id);
     if (!entry) return false;
+    closeCb = null;
+    const questId = questIdOf(entry.id);
+    if (questId && missionFor(questId)) return SM.replayMission(questId);
     const spec = SM.build({
       id: entry.id,
       cat: entry.cat,
@@ -15775,7 +16706,9 @@ window.SAN_SCENE_SCRIPTS = {
       backdrop: entry.backdrop,
       npc: entry.npc,
     });
-    return SM.show(spec);
+    SM.current = spec;
+    start(spec, true);
+    return true;
   };
 })();
 </script>
@@ -15883,7 +16816,7 @@ window.SAN_SCENE_SCRIPTS = {
     Q.notify('flag', name, 1);
   };
 
-  Q.turnIn = function (id, opts) {
+  Q.turnIn = function (id) {
     const S = SAN.state.S;
     const q = D.quests[id];
     const st = S.quests.active[id];
@@ -15914,17 +16847,41 @@ window.SAN_SCENE_SCRIPTS = {
     }
     SAN.audio.sfx('achieve');
     SAN.state.log('Quest complete: ' + q.title);
-    SAN.ui.toast('Quest complete — ' + q.title, 'quest');
-    if (q.next) {
-      setTimeout(() => {
-        Q.start(q.next);
-        const next = D.quests[q.next];
-        if (next && SAN.ui) SAN.ui.toast('Next chapter — ' + next.title, 'story');
-      }, 1400);
-    }
     SAN.progression.checkAchievements();
+    // a mission with a cinematic closes through the scene: when the scene ends
+    // it reports the completion, opens the next chapter and autosaves.
+    // completeMission returns false for a quest that has no scene
+    if (SAN.scenes && SAN.scenes.completeMission && SAN.scenes.completeMission(id)) {
+      return true;
+    }
+    // quests without a scene keep the ordinary banner and chapter hand-off
+    SAN.ui.toast('Quest complete — ' + q.title, 'quest');
+    if (q.next) setTimeout(function () { Q.startNext(id); }, 1400);
     SAN.save.autosave(true);
     return true;
+  };
+
+  /* opens the chapter that follows a quest. Also called when a mission scene
+     interrupted by quitting is finished after loading: the original callback
+     lived in the closed session, so the next chapter would otherwise be lost. */
+  Q.startNext = function (id) {
+    const q = D.quests[id];
+    const S = SAN.state.S;
+    if (!q || !q.next || !S) return null;
+    if (S.quests.completed[q.next] || S.quests.active[q.next]) return null;
+    Q.start(q.next);
+    const next = D.quests[q.next];
+    if (next && SAN.ui) SAN.ui.toast('Next chapter — ' + next.title, 'story');
+    return q.next;
+  };
+
+  /* called by the scene layer once a mission's cinematic has been watched;
+     the save is written by that same closing path, not here */
+  Q.onMissionSeen = function (id) {
+    const q = D.quests[id];
+    if (!q) return;
+    SAN.ui.toast('Mission complete — ' + q.title, 'quest');
+    SAN.state.log('Mission complete: ' + q.title);
   };
 
   Q.readyTurnInsFor = function (npcId) {
@@ -18700,10 +19657,27 @@ window.SAN_SCENE_SCRIPTS = {
     });
   };
 
+  /* One short line hands the quest over; the story itself is the completion
+     cinematic that follows, so the two never repeat each other. */
+  const TURNIN_LEAD = {
+    nyssa: '"You did what you said you would. Come and sit by the fountain for a moment."',
+    lucien: '"It is done, then." He sets the lamp oil down. "Stay a moment. There is something I want you to see."',
+    elowen: '"You came back." He wipes his hands on his apron. "I want to show you something before you go."',
+    rowan: '"Can I show you something? It will take five minutes and I promise not to analyse it."',
+    mira: '"You are a menace." She is smiling. "Sit. I have something to say and I am only saying it once."',
+    finn: '"Well." He turns it over once more. "Look at that."',
+    aria: '"Come to the desk. I want to show you where your pages went."',
+    celeste: '"You brought them." She takes the stems. "Stay. This part is worth watching."',
+    theo: '"Sit down. A merchant never explains his inventory — but I am about to."',
+  };
+
   A.turnInDialogue = function (id) {
     const q = SAN.data.quests[id];
     if (!q) return;
-    const lines = COMPLETE_LINES[id] || ['"That is done, then. Thank you."'];
+    const hasScene = !!(SAN.scenes && SAN.scenes.hasMission && SAN.scenes.hasMission(id));
+    const lines = hasScene
+      ? [TURNIN_LEAD[q.giver] || '"That is done, then." They look at you for a moment longer than the sentence needs.']
+      : (COMPLETE_LINES[id] || ['"That is done, then. Thank you."']);
     const pages = lines.map((l) => ({ speaker: q.giver === 'board' ? 'narrator' : q.giver, text: l }));
     const rewards = [];
     const r = q.rewards || {};
@@ -20516,8 +21490,9 @@ window.SAN_SCENE_SCRIPTS = {
         <div class="board-req">Ready — ${q.def.rewards.money} coins</div></div>
         <button class="btn btn-small btn-primary">Hand in</button>`;
       row.querySelector('button').addEventListener('click', () => {
-        SAN.quests.turnIn(q.id);
-        P.board();
+        // the completion cinematic needs the board out of the way
+        UI.closePanel('board');
+        setTimeout(() => SAN.quests.turnIn(q.id), 60);
       });
       ready.appendChild(row);
     });
@@ -21079,6 +22054,8 @@ window.SAN_SCENE_SCRIPTS = {
     SAN.ui.refreshHUD();
     SAN.audio.playMusic(SAN.world.area ? SAN.world.area.music : 'village');
     SAN.progression.checkUnlocks();
+    // a completion scene interrupted by quitting is offered again, once
+    if (SAN.scenes && SAN.scenes.offerPending) SAN.scenes.offerPending(900);
   }
 
   /* =========================================================
@@ -21086,8 +22063,8 @@ window.SAN_SCENE_SCRIPTS = {
      ========================================================= */
   P.scenes = function () {
     const list = SAN.scenes ? SAN.scenes.gallery() : [];
-    const el = UI.panel('scenes', 'Cinematic Moments', `
-      <p class="panel-intro">Frames the game has already played for you. Replay any of them; nothing is generated while you play.</p>
+    const el = UI.panel('scenes', 'Scene Journal', `
+      <p class="panel-intro">Every cinematic the game has played for you, newest first. Replay a scene, look at its illustration, or read what was said. Nothing is generated while you play.</p>
       <div class="scene-gallery"></div>`, { wide: true });
     const grid = el.querySelector('.scene-gallery');
     if (!list.length) {
@@ -21095,15 +22072,43 @@ window.SAN_SCENE_SCRIPTS = {
       return;
     }
     list.forEach((entry) => {
-      const card = document.createElement('button');
+      const card = document.createElement('div');
       card.className = 'scene-card';
+      const meta = [];
+      if (entry.location) meta.push(U.esc(entry.location));
+      meta.push('Day ' + entry.day);
+      meta.push('Season ' + (entry.season + 1));
       card.innerHTML = `<div class="scene-card-art" style="background-image:url('${SAN.scenes.thumbFor(entry)}')"></div>
         <div class="scene-card-body">
           <div class="scene-card-cat">${U.esc(SAN.data.scenes.CATEGORIES[entry.cat] || entry.cat)}</div>
           <div class="scene-card-title">${U.esc(entry.title)}</div>
-          <div class="scene-card-meta">Day ${entry.day} · Season ${entry.season + 1}</div>
+          ${entry.missionTitle ? `<div class="scene-card-mission">Mission · ${U.esc(entry.missionTitle)}</div>` : ''}
+          <div class="scene-card-meta">${meta.join(' · ')}</div>
+          <div class="scene-card-actions">
+            <button class="btn btn-small" data-a="replay">Replay</button>
+            <button class="btn btn-small" data-a="art">Illustration</button>
+            <button class="btn btn-small" data-a="transcript">Dialogue</button>
+          </div>
         </div>`;
-      card.addEventListener('click', () => {
+      card.querySelector('[data-a="art"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        SAN.scenes.openArt(entry.id);
+      });
+      card.querySelector('[data-a="transcript"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lines = SAN.scenes.transcriptFor(entry.id);
+        const body = lines.length
+          ? '<div class="scene-transcript">' + lines.map((r) => {
+              const narr = !r.who || r.who === 'narrator';
+              return '<div class="st-row' + (narr ? ' narrator' : '') + '">' +
+                (narr ? '' : '<span class="st-who">' + U.esc(r.name || '') + '</span>') + U.esc(r.text) + '</div>';
+            }).join('') + '</div>'
+          : '<div class="empty-note">This scene was watched before transcripts were kept.</div>';
+        const sub = [entry.missionTitle, entry.location].filter(Boolean).map(U.esc).join(' · ');
+        UI.panel('scene-transcript', entry.title, (sub ? '<p class="panel-intro">' + sub + '</p>' : '') + body, { wide: true });
+      });
+      card.querySelector('[data-a="replay"]').addEventListener('click', (e) => {
+        e.stopPropagation();
         UI.closePanel('scenes');
         SAN.scenes.replay(entry.id);
       });
@@ -22556,6 +23561,9 @@ window.SAN_SCENE_SCRIPTS = {
       const ev = SAN.data.events.find((e) => e.id === S_.time.festivalToday);
       if (ev) SAN.ui.toast('Today: ' + ev.name, 'festival');
     }
+    // a mission scene interrupted by quitting the game is offered once, here,
+    // because continuing from the title screen does not go through SUN()
+    if (SAN.scenes && SAN.scenes.offerPending) SAN.scenes.offerPending(900);
   };
 })();
 </script>

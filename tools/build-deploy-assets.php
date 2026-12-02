@@ -169,21 +169,26 @@ if (is_dir($sceneSrc)) {
             fwrite(STDERR, "ERROR: cannot read scene art $rel\n");
             exit(1);
         }
-        // the published copy is never wider than the stage it is shown on
+        // the published copy is never wider than the stage it is shown on.
+        // mission stills are one per quest, so they ship smaller and lighter
+        // than the eight location plates; the pixels are only rescaled.
+        $isMission = strpos($rel, 'missions/') === 0;
+        $maxW = $isMission ? 960 : 1280;
+        $quality = $isMission ? 62 : 78;
         $w = imagesx($im);
         $h = imagesy($im);
-        if ($w > 1280) {
-            $nh = (int) round($h * 1280 / $w);
-            $small = imagecreatetruecolor(1280, $nh);
+        if ($w > $maxW) {
+            $nh = (int) round($h * $maxW / $w);
+            $small = imagecreatetruecolor($maxW, $nh);
             imagealphablending($small, false);
             imagesavealpha($small, true);
-            imagecopyresampled($small, $im, 0, 0, 0, 0, 1280, $nh, $w, $h);
+            imagecopyresampled($small, $im, 0, 0, 0, 0, $maxW, $nh, $w, $h);
             imagedestroy($im);
             $im = $small;
         }
         imagealphablending($im, false);
         imagesavealpha($im, true);
-        $ok = imagewebp($im, $dest, 78);
+        $ok = imagewebp($im, $dest, $quality);
         imagedestroy($im);
         if (!$ok || !is_file($dest)) {
             fwrite(STDERR, "ERROR: cannot write $dest\n");

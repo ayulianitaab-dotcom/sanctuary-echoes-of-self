@@ -763,10 +763,27 @@
     });
   };
 
+  /* One short line hands the quest over; the story itself is the completion
+     cinematic that follows, so the two never repeat each other. */
+  const TURNIN_LEAD = {
+    nyssa: '"You did what you said you would. Come and sit by the fountain for a moment."',
+    lucien: '"It is done, then." He sets the lamp oil down. "Stay a moment. There is something I want you to see."',
+    elowen: '"You came back." He wipes his hands on his apron. "I want to show you something before you go."',
+    rowan: '"Can I show you something? It will take five minutes and I promise not to analyse it."',
+    mira: '"You are a menace." She is smiling. "Sit. I have something to say and I am only saying it once."',
+    finn: '"Well." He turns it over once more. "Look at that."',
+    aria: '"Come to the desk. I want to show you where your pages went."',
+    celeste: '"You brought them." She takes the stems. "Stay. This part is worth watching."',
+    theo: '"Sit down. A merchant never explains his inventory — but I am about to."',
+  };
+
   A.turnInDialogue = function (id) {
     const q = SAN.data.quests[id];
     if (!q) return;
-    const lines = COMPLETE_LINES[id] || ['"That is done, then. Thank you."'];
+    const hasScene = !!(SAN.scenes && SAN.scenes.hasMission && SAN.scenes.hasMission(id));
+    const lines = hasScene
+      ? [TURNIN_LEAD[q.giver] || '"That is done, then." They look at you for a moment longer than the sentence needs.']
+      : (COMPLETE_LINES[id] || ['"That is done, then. Thank you."']);
     const pages = lines.map((l) => ({ speaker: q.giver === 'board' ? 'narrator' : q.giver, text: l }));
     const rewards = [];
     const r = q.rewards || {};

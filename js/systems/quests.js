@@ -101,7 +101,7 @@
     Q.notify('flag', name, 1);
   };
 
-  Q.turnIn = function (id, opts) {
+  Q.turnIn = function (id) {
     const S = SAN.state.S;
     const q = D.quests[id];
     const st = S.quests.active[id];
@@ -132,17 +132,41 @@
     }
     SAN.audio.sfx('achieve');
     SAN.state.log('Quest complete: ' + q.title);
-    SAN.ui.toast('Quest complete — ' + q.title, 'quest');
-    if (q.next) {
-      setTimeout(() => {
-        Q.start(q.next);
-        const next = D.quests[q.next];
-        if (next && SAN.ui) SAN.ui.toast('Next chapter — ' + next.title, 'story');
-      }, 1400);
-    }
     SAN.progression.checkAchievements();
+    // a mission with a cinematic closes through the scene: when the scene ends
+    // it reports the completion, opens the next chapter and autosaves.
+    // completeMission returns false for a quest that has no scene
+    if (SAN.scenes && SAN.scenes.completeMission && SAN.scenes.completeMission(id)) {
+      return true;
+    }
+    // quests without a scene keep the ordinary banner and chapter hand-off
+    SAN.ui.toast('Quest complete — ' + q.title, 'quest');
+    if (q.next) setTimeout(function () { Q.startNext(id); }, 1400);
     SAN.save.autosave(true);
     return true;
+  };
+
+  /* opens the chapter that follows a quest. Also called when a mission scene
+     interrupted by quitting is finished after loading: the original callback
+     lived in the closed session, so the next chapter would otherwise be lost. */
+  Q.startNext = function (id) {
+    const q = D.quests[id];
+    const S = SAN.state.S;
+    if (!q || !q.next || !S) return null;
+    if (S.quests.completed[q.next] || S.quests.active[q.next]) return null;
+    Q.start(q.next);
+    const next = D.quests[q.next];
+    if (next && SAN.ui) SAN.ui.toast('Next chapter — ' + next.title, 'story');
+    return q.next;
+  };
+
+  /* called by the scene layer once a mission's cinematic has been watched;
+     the save is written by that same closing path, not here */
+  Q.onMissionSeen = function (id) {
+    const q = D.quests[id];
+    if (!q) return;
+    SAN.ui.toast('Mission complete — ' + q.title, 'quest');
+    SAN.state.log('Mission complete: ' + q.title);
   };
 
   Q.readyTurnInsFor = function (npcId) {

@@ -194,7 +194,7 @@
       },
       friendship: {},
       romance: {},
-      scenes: { seen: {}, log: [] },
+      scenes: { seen: {}, log: [], played: {}, pending: null },
       psychology: {},
       lore: { unlocked: {}, seen: {}, flags: {}, offers: {} },
       city: { day: 0, seen: {}, cooldowns: {}, eventsToday: 0, lastMinute: -999, bonds: {}, witnessed: [] },
@@ -300,7 +300,9 @@
     merged.discovered = Object.assign({ home: true }, snap.discovered || {});
     merged.friendship = Object.assign({}, base.friendship, snap.friendship || {});
     merged.romance = Object.assign({}, base.romance, snap.romance || {});
-    merged.scenes = Object.assign({ seen: {}, log: [] }, snap.scenes || {});
+    merged.scenes = Object.assign({ seen: {}, log: [], played: {}, pending: null }, snap.scenes || {});
+    if (!merged.scenes.played) merged.scenes.played = {};
+    if (merged.scenes.pending === undefined) merged.scenes.pending = null;
     merged.journal = snap.journal || [];
     merged.memories = snap.memories || [];
     merged.achievements = snap.achievements || {};

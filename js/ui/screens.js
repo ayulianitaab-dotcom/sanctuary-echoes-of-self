@@ -1085,5 +1085,8 @@
       const ev = SAN.data.events.find((e) => e.id === S_.time.festivalToday);
       if (ev) SAN.ui.toast('Today: ' + ev.name, 'festival');
     }
+    // a mission scene interrupted by quitting the game is offered once, here,
+    // because continuing from the title screen does not go through SUN()
+    if (SAN.scenes && SAN.scenes.offerPending) SAN.scenes.offerPending(900);
   };
 })();

@@ -2579,6 +2579,21 @@ body.rail-collapsed #rail-open { display: grid; place-items: center; }
 .scene-card-cat { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a08a6a; }
 .scene-card-title { font-size: 13px; color: #4a3a2a; font-weight: 600; margin-top: 2px; }
 .scene-card-meta { font-size: 11px; color: #8a7a6a; margin-top: 3px; }
+.scene-card-mission { font-size: 11px; color: #7d6a9a; margin-top: 2px; font-style: italic; }
+.scene-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.scene-card-actions .btn-small { font-size: 11px; padding: 4px 8px; }
+.scene-transcript { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+.st-row { font-size: 13px; line-height: 1.55; color: #4a3a2a; }
+.st-row.narrator { font-style: italic; color: #6a5a4a; }
+.st-who { display: block; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: #a08a6a; margin-bottom: 1px; }
+
+/* one stored illustration, without replaying the scene */
+.cine-lightbox { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; background: rgba(24, 16, 30, .88); padding: 4vh 4vw; }
+.cine-lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 96vw; max-height: 92vh; }
+.cine-lightbox img { max-width: 96vw; max-height: 82vh; border-radius: 10px; box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
+.cine-lightbox figcaption { color: #f3e9d6; font-size: 12px; letter-spacing: .06em; text-align: center; }
+.cine-lightbox-close { position: absolute; top: 18px; right: 22px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(243, 233, 214, .4); background: rgba(24, 16, 30, .5); color: #f3e9d6; font-size: 14px; cursor: pointer; }
+.cine-lightbox-close:hover { background: rgba(243, 233, 214, .16); }
 
 @media (max-width: 760px) {
   .cine-top { flex-direction: column-reverse; align-items: stretch; gap: 10px; }

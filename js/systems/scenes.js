@@ -15,6 +15,7 @@
 
   let layer = null;
   let closeCb = null;
+  let pendingTimer = null;
   let pb = null;              // playback session
   let artA = null;
   let artB = null;
@@ -23,12 +24,81 @@
 
   const scriptBook = () => (typeof window !== 'undefined' && window.SAN_SCENE_SCRIPTS) || {};
 
+  /* mission scenes live in their own registry: one entry per quest id, plus a
+     shared template for the generated daily board quests */
+  const missionBook = () => (typeof window !== 'undefined' && window.SAN_MISSION_SCENES) || {};
+
+  const MISSION_PREFIX = 'mission-';
+
+  function questIdOf(id) {
+    if (!id) return null;
+    if (id.indexOf(MISSION_PREFIX) === 0) return id.slice(MISSION_PREFIX.length);
+    return null;
+  }
+
+  function missionFor(questId) {
+    if (!questId) return null;
+    const book = missionBook();
+    if (book[questId]) return book[questId];
+    if (questId.indexOf('board_') === 0 && book.__board) return book.__board;
+    return null;
+  }
+
+  function missionDef(id) { return missionFor(questIdOf(id)); }
+
+  /* a mission scene changes shape with the choices made earlier in the quest:
+     the first variant whose flag matches the save wins, else the base frames */
+  function missionFrames(def) {
+    if (!def) return [];
+    const s = S();
+    const flags = (s && s.flags) || {};
+    const variants = def.variants || [];
+    let frames = def.frames || [];
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      if (!v || !v.frames) continue;
+      const got = flags[v.flag];
+      const want = v.value;
+      const ok = Array.isArray(want) ? want.indexOf(got) >= 0 : got === want;
+      if (ok) { frames = v.frames; break; }
+    }
+    if (!frames.length) return frames;
+    /* one illustration per mission, declared once as `still` and placed on the
+       frame that carries the moment. Variant frame sets are shorter than the
+       base set, so the index is clamped rather than skipped. Other frames stay
+       illustration-free and render as plate plus portrait card. */
+    if (def.still) {
+      const at = Math.min(Math.max(0, def.stillOn || 0), frames.length - 1);
+      frames = frames.map(function (f, i) {
+        return i === at ? Object.assign({}, f, { art: def.still }) : f;
+      });
+    }
+    return frames;
+  }
+
+  function missionScript(spec) {
+    const d = missionDef(spec.id);
+    if (!d) return null;
+    const frames = missionFrames(d);
+    if (!frames.length) return null;
+    return {
+      id: spec.id,
+      mission: questIdOf(spec.id),
+      cat: spec.cat || d.cat || 'npc-stories',
+      title: d.title || spec.title,
+      location: d.location || spec.location || '',
+      frames: frames,
+    };
+  }
+
   function state() {
     const s = S();
     if (!s) return null;
     if (!s.scenes) s.scenes = { seen: {}, log: [] };
     if (!s.scenes.seen) s.scenes.seen = {};
     if (!s.scenes.log) s.scenes.log = [];
+    if (!s.scenes.played) s.scenes.played = {};
+    if (s.scenes.pending === undefined) s.scenes.pending = null;
     return s.scenes;
   }
 
@@ -59,25 +129,6 @@
     return SAN.visual && SAN.visual.url ? SAN.visual.url(path) : path;
   };
 
-  /* ---------------- official cast artwork (fallback + profiles) ---------------- */
-  function playerArt() {
-    if (SAN.render && SAN.render.mainAssetSrc) return SAN.render.mainAssetSrc('fullbody');
-    return '';
-  }
-  function npcIsBust(id, npc) {
-    if (npc && npc.fullBodyMissing) return true;
-    const visual = SAN.visual && SAN.visual.get ? SAN.visual.get(id) : null;
-    return !!(visual && visual.bustOnly);
-  }
-  function npcArt(id) {
-    if (SAN.render && SAN.render.npcFullBodySrc) return SAN.render.npcFullBodySrc(id);
-    return '';
-  }
-  function catArt() {
-    const ext = SAN.render.assetExt ? SAN.render.assetExt() : 'png';
-    return 'assets/companions/mochi/poses/idle.' + ext;
-  }
-
   /* ---------------- building a scene from game context ---------------- */
   SM.build = function (opts) {
     const o = opts || {};
@@ -92,19 +143,19 @@
     const backdrop = o.backdrop || D().backdropFor(area, minutes, weather, null);
     const id = o.id || D().sceneId(cat.replace(/-/g, ''), npcId, o.key || cat);
     const npc = npcId && SAN.data.npcs[npcId] ? SAN.data.npcs[npcId] : null;
-    const cast = [];
-    if (!o.noPlayer) cast.push({ who: 'player', side: 'left', src: playerArt(), label: (s && s.player.name) || 'You', mood: o.playerMood || 'neutral' });
-    if (npc) cast.push({ who: npcId, side: 'right', src: npcArt(npcId), label: npc.name, mood: o.npcMood || 'gentle', bust: npcIsBust(npcId, npc) });
-    if (o.withCat) cast.push({ who: 'mochi', side: 'right', src: catArt(), label: s && s.cat ? s.cat.name : 'Mochi', mood: 'happy', small: true });
     const spec = {
       id,
       cat,
       key: o.key || cat,
       title: o.title || frame.title || D().CATEGORIES[cat] || 'A Moment',
       caption: o.caption || frame.frame || '',
+      mission: o.mission || null,
+      missionTitle: o.missionTitle || '',
+      summary: o.summary || '',
       backdrop,
       tint,
-      actors: cast,
+      // the only cast data a scene reads: which portrait mood the fallback card uses
+      npcMood: npc ? (o.npcMood || 'gentle') : null,
       illustrated: (D().ILLUSTRATED || {})[id] || null,
       location: (D().BACKDROPS[backdrop] || {}).name || '',
       npc: npcId,
@@ -125,6 +176,7 @@
   /* ---------------- script lookup ---------------- */
   function scriptFor(spec) {
     if (!spec) return null;
+    if (questIdOf(spec.id)) return missionScript(spec);
     const book = scriptBook();
     if (book[spec.id]) return book[spec.id];
     const legacy = (D().ILLUSTRATED || {})[spec.id];
@@ -168,6 +220,7 @@
   /* ---------------- public triggers ---------------- */
   SM.activity = function (npcId, actId) {
     const frame = D().ACTIVITY_FRAMES[actId] || { cat: 'daily', title: 'Together', frame: '' };
+    const npc = SAN.data.npcs[npcId] || {};
     let caption = frame.frame;
     if (SAN.romance) {
       const line = SAN.romance.npcLine(npcId, actId);
@@ -192,7 +245,6 @@
     return SM.build({
       cat: frame.cat, title: frame.title, caption, npc: npcId, key: kind,
       npcMood: kind === 'story' ? 'serious' : kind === 'anniversary' ? 'happy' : 'gentle',
-      noPlayer: kind === 'night',
     });
   };
 
@@ -206,7 +258,7 @@
     const o = opts || {};
     return SM.build({
       cat: frame.cat, title: o.title || frame.title, caption: o.caption || frame.frame,
-      key: 'daily-' + key, npc: o.npc || null, noPlayer: !!o.noPlayer, withCat: !!o.mochi, tint: o.tint,
+      key: 'daily-' + key, npc: o.npc || null, tint: o.tint,
     });
   };
 
@@ -322,9 +374,8 @@
     if (back.complete && back.naturalWidth) swap();
   }
 
-  function npcMood(id) {
-    const a = (pb.spec.actors || []).filter((x) => x.who === id)[0];
-    return a && a.mood ? a.mood : 'neutral';
+  function sceneMood() {
+    return (pb.spec && pb.spec.npcMood) || 'gentle';
   }
 
   /* A scene with no illustration still has to look composed: the location plate
@@ -335,7 +386,7 @@
     const id = pb.spec.npc;
     if (!id || !SAN.data.npcs[id]) return;
     const npc = SAN.data.npcs[id];
-    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', npcMood(id)) : '';
+    const src = SAN.visual && SAN.visual.imageFor ? SAN.visual.imageFor(id, 'dialogue', sceneMood()) : '';
     if (!src) return;
     const fig = document.createElement('figure');
     fig.className = 'cine-portrait';
@@ -484,6 +535,9 @@
 
   function advance() {
     if (!pb || !SM.active) return;
+    // clicks during a shot change are dropped: a second transition started
+    // mid-fade would step past the last frame into an empty one
+    if (pb.fading) return;
     // a manual click always cancels the pending Auto step, so the two can never
     // both advance and skip a line
     clearAuto();
@@ -506,6 +560,7 @@
     clearAuto();
     const session = pb;
     if (pb.fi + 1 < pb.frames.length) {
+      pb.fading = true;
       const curtain = layer.querySelector('#cine-curtain');
       curtain.classList.add('on');
       setTimeout(function () {
@@ -515,6 +570,7 @@
         applyFrame();
         setTimeout(function () {
           if (pb !== session) return;
+          pb.fading = false;
           curtain.classList.remove('on');
           advance();
         }, 120);
@@ -602,6 +658,7 @@
       autoTimer: null,
       lineSeq: 0,
       auto: false,
+      fading: false,
       shown: [],
       choiceMade: false,
       replay: !!replay,
@@ -616,7 +673,8 @@
     void el.offsetWidth;          // restart the fade even in a throttled window
     el.classList.add('open');
     SM.active = true;
-    if (!replay) logScene(spec, script);
+    if (!replay) pb.logRef = logScene(spec, script);
+    else pb.logRef = SM.history().find(function (e) { return e.id === spec.id; }) || null;
     advance();
     const session = pb;
     setTimeout(function () { if (pb === session) SM.preload(spec); }, 600);
@@ -625,21 +683,44 @@
 
   function logScene(spec, script) {
     const st = state();
-    if (!st) return;
+    if (!st) return null;
     st.seen[spec.id] = st.seen[spec.id] || (S().time.season * 28 + S().time.day);
-    st.log.push({
+    const entry = {
       id: spec.id,
       cat: spec.cat,
-      title: spec.title,
+      title: (script && script.title) || spec.title,
       caption: spec.caption,
       backdrop: spec.backdrop,
       npc: spec.npc,
+      location: spec.location || (script && script.location) || '',
+      mission: spec.mission || (script && script.mission) || null,
+      missionTitle: spec.missionTitle || '',
+      summary: spec.summary || spec.caption || '',
       day: spec.day,
       season: spec.season,
       year: spec.year,
       frames: script && script.frames ? script.frames.length : 1,
-    });
+      transcript: [],
+      watched: false,
+    };
+    st.log.push(entry);
     if (st.log.length > 120) st.log.shift();
+    return entry;
+  }
+
+  /* the transcript is captured as it is actually read, including any line the
+     player skipped past; an interrupted scene keeps what was shown */
+  function finalizeSession(session) {
+    if (!session || !session.logRef) return;
+    const entry = session.logRef;
+    const rows = (session.shown || []).map(function (r) {
+      return { who: r.who || 'narrator', name: speakerName(r.who), text: r.text };
+    });
+    // a replay that is closed early must not shorten the transcript the first
+    // viewing saved; watching further can still extend it
+    if (session.replay && (entry.transcript || []).length > rows.length) return;
+    entry.transcript = rows;
+    entry.watched = true;
   }
 
   SM.render = function (spec, replay) { start(spec, replay); };
@@ -649,6 +730,119 @@
     SM.current = spec;
     closeCb = cb || null;
     start(spec, false);
+    return true;
+  };
+
+  /* ---------------- mission completion scenes ----------------
+     A quest passes its id here once its last objective has been validated and
+     its rewards are already applied. The scene is played exactly once; a scene
+     that was interrupted stays pending so the player can resume it later. */
+  SM.hasMission = function (questId) { return !!missionFor(questId); };
+
+  function missionSpec(questId) {
+    const def = missionFor(questId);
+    if (!def) return null;
+    return SM.build({
+      id: MISSION_PREFIX + questId,
+      cat: def.cat || 'npc-stories',
+      title: def.title || def.mission || 'A Moment',
+      caption: def.summary || '',
+      npc: def.npc || null,
+      backdrop: def.backdrop || undefined,
+      mission: questId,
+      missionTitle: def.mission || '',
+      summary: def.summary || '',
+      npcMood: def.mood || 'gentle',
+    });
+  }
+
+  function markPending(questId) {
+    const st = state();
+    if (!st) return;
+    st.pending = { quest: questId, day: S() ? S().time.day : 1, at: Date.now() };
+  }
+
+  function clearPending(questId) {
+    const st = state();
+    if (!st || !st.pending) return;
+    if (questId && st.pending.quest !== questId) return;
+    st.pending = null;
+  }
+
+  /* one closing path for a mission, whether its scene was watched now or was
+     finished later from a save: mark it played, report it, open the next
+     chapter and persist. Running it twice is harmless. */
+  function finishMission(questId) {
+    clearPending(questId);
+    const st = state();
+    if (st) {
+      if (!st.played) st.played = {};
+      st.played[questId] = S() ? (S().time.season * 28 + S().time.day) : 1;
+    }
+    if (SAN.quests && SAN.quests.onMissionSeen) SAN.quests.onMissionSeen(questId);
+    if (SAN.quests && SAN.quests.startNext) SAN.quests.startNext(questId);
+    if (SAN.save && SAN.save.autosave) SAN.save.autosave(true);
+  }
+
+  SM.completeMission = function (questId) {
+    const st = state();
+    if (!missionFor(questId) || (st && st.played && st.played[questId])) return false;
+    markPending(questId);
+    // the pending marker must survive closing the game mid-scene; rewards were
+    // already applied by the caller, so nothing is lost if the player leaves
+    if (SAN.save && SAN.save.autosave) SAN.save.autosave(true);
+    return SM.showMission(questId, function () { finishMission(questId); });
+  };
+
+  /* an interrupted scene is offered once after a save loads; a second offer
+     replaces the pending timer instead of stacking another dialogue */
+  SM.offerPending = function (delay) {
+    const st = state();
+    if (!st || !st.pending) return false;
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(function () {
+      pendingTimer = null;
+      SM.resumePending();
+    }, delay == null ? 900 : delay);
+    return true;
+  };
+
+  SM.resumePending = function () {
+    const st = state();
+    if (!st || !st.pending || SM.active || (SAN.ui && SAN.ui.dialogueState)) return false;
+    const questId = st.pending.quest;
+    const def = missionFor(questId);
+    if (!def) { st.pending = null; return false; }
+    SAN.ui.dialogue({
+      pages: [{ speaker: 'narrator', text: 'A moment is still waiting for you: ' + (def.title || def.mission) + '. You can watch it now, or find it in your Scene Journal later.' }],
+      choices: [
+        {
+          label: 'Watch it now',
+          cb: function () {
+            // the interrupted viewing already has a journal entry; replaying
+            // into it finishes that entry instead of logging a duplicate
+            SM.replayMission(questId, function () { finishMission(questId); });
+          },
+        },
+        { label: 'Later', cb: function () { SAN.ui.toast('It will be in your Scene Journal.', 'info'); } },
+      ],
+    });
+    return true;
+  };
+
+  SM.showMission = function (questId, cb) {
+    const spec = missionSpec(questId);
+    if (!spec) { if (cb) cb(); return false; }
+    return SM.show(spec, cb);
+  };
+
+  /* replaying into the existing journal entry instead of logging a new one */
+  SM.replayMission = function (questId, cb) {
+    const spec = missionSpec(questId);
+    if (!spec) return false;
+    closeCb = cb || null;
+    SM.current = spec;
+    start(spec, true);
     return true;
   };
 
@@ -662,6 +856,7 @@
     const closing = pb;
     clearTyping();
     clearAuto();
+    finalizeSession(closing);
     SM.active = false;
     layer.classList.remove('open');
     const cb = closeCb;
@@ -707,10 +902,40 @@
     });
   };
 
-  /* rebuild a logged scene for replay, using current art and the saved context */
+  /* the saved transcript of one scene, for the Scene Journal */
+  SM.transcriptFor = function (id) {
+    const entry = SM.history().find((e) => e.id === id);
+    return entry ? (entry.transcript || []) : [];
+  };
+
+  /* show one stored illustration full size, without replaying the scene */
+  SM.openArt = function (id) {
+    const entry = SM.history().find((e) => e.id === id);
+    if (!entry) return false;
+    const box = document.createElement('div');
+    box.className = 'cine-lightbox';
+    box.innerHTML = '<button class="cine-lightbox-close" aria-label="Close">✕</button>' +
+      '<figure><img alt="" draggable="false"><figcaption></figcaption></figure>';
+    const img = box.querySelector('img');
+    img.src = SM.thumbFor(entry);
+    img.alt = entry.title || '';
+    box.querySelector('figcaption').textContent = (entry.title || '') + (entry.location ? ' · ' + entry.location : '');
+    box.addEventListener('click', function (e) {
+      if (e.target === box || e.target.closest('.cine-lightbox-close')) box.remove();
+    });
+    document.body.appendChild(box);
+    return true;
+  };
+
+  /* rebuild a logged scene for replay, using current art and the saved context.
+     A replay reuses its journal entry instead of logging the scene a second
+     time, so the journal cannot fill up with duplicates of the same moment. */
   SM.replay = function (id) {
     const entry = SM.history().find((e) => e.id === id);
     if (!entry) return false;
+    closeCb = null;
+    const questId = questIdOf(entry.id);
+    if (questId && missionFor(questId)) return SM.replayMission(questId);
     const spec = SM.build({
       id: entry.id,
       cat: entry.cat,
@@ -719,6 +944,8 @@
       backdrop: entry.backdrop,
       npc: entry.npc,
     });
-    return SM.show(spec);
+    SM.current = spec;
+    start(spec, true);
+    return true;
   };
 })();
