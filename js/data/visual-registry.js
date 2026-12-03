@@ -15,7 +15,7 @@
   const V = (SAN.visual = {});
 
   // bump whenever official artwork files change
-  V.VERSION = 'cvr-2026-12-02-4';
+  V.VERSION = 'cvr-2026-12-03-1';
   V.PORTRAIT_ROOT = 'assets/portraits/';
   V.MOODS = ['neutral', 'happy', 'sad', 'smile', 'serious', 'thinking', 'concerned', 'gentle', 'surprised'];
 
